@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Djtube - Creator Centric Video Platform</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Inter:wght@400;500;600&family=Geist:wght@400;500;600&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Inter:wght@100..900&family=Plus+Jakarta+Sans:wght@100..900&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary": "#303030",
+                    "primary-fixed": "#ffdad4",
+                    "secondary": "#c8c6c5",
+                    "error": "#ffb4ab",
+                    "on-surface-variant": "#ebbbb4",
+                    "on-primary-container": "#5c0000",
+                    "surface-container-highest": "#353534",
+                    "primary-fixed-dim": "#ffb4a8",
+                    "tertiary-fixed": "#e4e2e1",
+                    "on-primary": "#690100",
+                    "on-tertiary": "#303030",
+                    "on-tertiary-fixed": "#1b1c1c",
+                    "outline": "#b18780",
+                    "surface-container-lowest": "#0e0e0e",
+                    "outline-variant": "#603e39",
+                    "secondary-fixed": "#e4e2e1",
+                    "error-container": "#93000a",
+                    "surface-container-high": "#2a2a2a",
+                    "primary-container": "#ff5540",
+                    "surface-bright": "#3a3939",
+                    "surface-tint": "#ffb4a8",
+                    "on-secondary-fixed-variant": "#474746",
+                    "on-background": "#e5e2e1",
+                    "surface-container": "#201f1f",
+                    "inverse-on-surface": "#313030",
+                    "surface-container-low": "#1c1b1b",
+                    "background": "#131313",
+                    "on-secondary-container": "#b7b5b4",
+                    "surface": "#131313",
+                    "primary": "#ffb4a8",
+                    "on-primary-fixed": "#410000",
+                    "secondary-fixed-dim": "#c8c6c5",
+                    "on-tertiary-container": "#292a2a",
+                    "tertiary-container": "#919090",
+                    "secondary-container": "#474746",
+                    "on-error-container": "#ffdad6",
+                    "on-surface": "#e5e2e1",
+                    "on-error": "#690005",
+                    "tertiary-fixed-dim": "#c8c6c6",
+                    "on-primary-fixed-variant": "#930100",
+                    "on-tertiary-fixed-variant": "#474747",
+                    "inverse-primary": "#c00100",
+                    "on-secondary-fixed": "#1b1c1c",
+                    "tertiary": "#c8c6c6",
+                    "inverse-surface": "#e5e2e1",
+                    "surface-dim": "#131313",
+                    "surface-variant": "#353534"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "margin-desktop": "40px",
+                    "gutter-desktop": "24px",
+                    "margin-mobile": "16px",
+                    "gutter-mobile": "16px",
+                    "container-max": "1440px",
+                    "base-unit": "4px"
+            },
+            "fontFamily": {
+                    "headline-md": ["Plus Jakarta Sans"],
+                    "body-sm": ["Inter"],
+                    "headline-lg-mobile": ["Plus Jakarta Sans"],
+                    "headline-lg": ["Plus Jakarta Sans"],
+                    "label-md": ["Geist"],
+                    "display-lg": ["Plus Jakarta Sans"],
+                    "label-sm": ["Geist"],
+                    "body-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-md": ["20px", {"lineHeight": "28px", "fontWeight": "600"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "700"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "800"}],
+                    "label-sm": ["10px", {"lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600"}],
+                    "body-lg": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .video-glow:hover {
+            box-shadow: 0 0 20px 2px rgba(255, 180, 168, 0.15);
+        }
+        body {
+            background-color: #0F0F0F;
+            color: #E5E2E1;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #131313;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #353534;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #474746;
+        }
+    </style>
+</head>
+<body class="font-body-lg text-body-lg overflow-x-hidden">
+<!-- TopNavBar -->
+<header class="fixed top-0 w-full z-50 flex justify-between items-center px-margin-mobile md:px-margin-desktop h-16 bg-surface dark:bg-surface">
+<div class="flex items-center gap-4">
+<button class="md:hidden text-on-surface p-2 cursor-pointer active:opacity-80">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<span class="font-headline-lg-mobile text-headline-lg-mobile font-extrabold text-primary dark:text-primary">Djtube</span>
+</div>
+<div class="hidden md:flex flex-1 max-w-2xl mx-12">
+<div class="relative w-full group">
+<input class="w-full bg-surface-container-low border border-outline-variant rounded-full py-2 px-12 focus:outline-none focus:border-primary transition-all text-on-surface" placeholder="Search" type="text"/>
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+</div>
+</div>
+<div class="flex items-center gap-2 md:gap-4">
+<button class="p-2 cursor-pointer active:opacity-80 hover:bg-surface-container-high transition-colors rounded-full">
+<span class="material-symbols-outlined text-primary dark:text-primary">video_call</span>
+</button>
+<button class="p-2 cursor-pointer active:opacity-80 hover:bg-surface-container-high transition-colors rounded-full relative">
+<span class="material-symbols-outlined text-primary dark:text-primary">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-primary-container rounded-full"></span>
+</button>
+<button class="p-1 cursor-pointer active:opacity-80 hover:bg-surface-container-high transition-colors rounded-full">
+<span class="material-symbols-outlined text-primary dark:text-primary text-4xl">account_circle</span>
+</button>
+</div>
+</header>
+<div class="flex pt-16 min-h-screen">
+<!-- SideNavBar -->
+<aside class="fixed left-0 h-[calc(100vh-64px)] w-64 hidden md:flex flex-col gap-base-unit py-4 bg-surface-container-low dark:bg-surface-container-low border-r border-outline-variant/10">
+<nav class="flex-1 px-3 space-y-1">
+<!-- Home Active -->
+<a class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all cursor-pointer duration-200 bg-secondary-container dark:bg-secondary-container text-on-secondary-container border-l-4 border-primary" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="font-label-md text-label-md">Home</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all cursor-pointer duration-200 text-on-surface-variant hover:bg-surface-container-high" href="#">
+<span class="material-symbols-outlined">trending_up</span>
+<span class="font-label-md text-label-md">Trending</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all cursor-pointer duration-200 text-on-surface-variant hover:bg-surface-container-high" href="#">
+<span class="material-symbols-outlined">video_library</span>
+<span class="font-label-md text-label-md">Library</span>
+</a>
+<div class="my-4 border-t border-outline-variant/20 mx-4"></div>
+<div class="px-4 py-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Explore</span>
+</div>
+<a class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all cursor-pointer duration-200 text-on-surface-variant hover:bg-surface-container-high" href="#">
+<span class="material-symbols-outlined">music_note</span>
+<span class="font-label-md text-label-md">Music</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all cursor-pointer duration-200 text-on-surface-variant hover:bg-surface-container-high" href="#">
+<span class="material-symbols-outlined">sports_esports</span>
+<span class="font-label-md text-label-md">Gaming</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all cursor-pointer duration-200 text-on-surface-variant hover:bg-surface-container-high" href="#">
+<span class="material-symbols-outlined">live_tv</span>
+<span class="font-label-md text-label-md">Live</span>
+</a>
+</nav>
+<footer class="px-3 pb-4 space-y-1">
+<a class="flex items-center gap-4 px-4 py-2 rounded-lg transition-all cursor-pointer duration-200 text-on-surface-variant hover:bg-surface-container-high" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span class="font-label-md text-label-md">Settings</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-2 rounded-lg transition-all cursor-pointer duration-200 text-on-surface-variant hover:bg-surface-container-high" href="#">
+<span class="material-symbols-outlined">help</span>
+<span class="font-label-md text-label-md">Help</span>
+</a>
+<a class="flex items-center gap-4 px-4 py-2 rounded-lg transition-all cursor-pointer duration-200 text-on-surface-variant hover:bg-surface-container-high" href="#">
+<span class="material-symbols-outlined">feedback</span>
+<span class="font-label-md text-label-md">Feedback</span>
+</a>
+</footer>
+</aside>
+<!-- Main Content Area -->
+<main class="flex-1 md:ml-64 px-margin-mobile md:px-margin-desktop py-6 overflow-y-auto">
+<!-- Category Chips -->
+<div class="flex gap-3 overflow-x-auto pb-6 no-scrollbar">
+<button class="whitespace-nowrap px-4 py-1.5 rounded-full bg-on-surface text-background font-label-md text-label-md">All</button>
+<button class="whitespace-nowrap px-4 py-1.5 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors font-label-md text-label-md">Music</button>
+<button class="whitespace-nowrap px-4 py-1.5 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors font-label-md text-label-md">Gaming</button>
+<button class="whitespace-nowrap px-4 py-1.5 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors font-label-md text-label-md">Live</button>
+<button class="whitespace-nowrap px-4 py-1.5 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors font-label-md text-label-md">Mixes</button>
+<button class="whitespace-nowrap px-4 py-1.5 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors font-label-md text-label-md">Programming</button>
+<button class="whitespace-nowrap px-4 py-1.5 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors font-label-md text-label-md">Podcast</button>
+<button class="whitespace-nowrap px-4 py-1.5 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors font-label-md text-label-md">Cinematography</button>
+<button class="whitespace-nowrap px-4 py-1.5 rounded-full bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors font-label-md text-label-md">Lo-fi</button>
+</div>
+<!-- Hero Section: Trending Video -->
+<section class="mb-10 group relative rounded-xl overflow-hidden aspect-[21/9] md:aspect-[3/1] bg-surface-container">
+<div class="absolute inset-0 z-10 bg-gradient-to-t from-background via-transparent to-transparent opacity-90"></div>
+<div class="absolute inset-0 z-0 scale-105 group-hover:scale-100 transition-transform duration-700">
+<img class="w-full h-full object-cover" data-alt="A cinematic, high-definition wide shot of a futuristic neon city at night during a light rain. Cyberpunk aesthetic with glowing holographic advertisements in shades of vibrant red and deep obsidian. The atmosphere is immersive, moody, and sophisticated, reflecting a high-end digital video platform's premium content." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCRREF88xk83DTYjkjniyrvpJ6rAY_FFX_wQKHUYlgY4Bsa2LanBmwH9aORLu8xxgsmREd4N815EfkFtPHSFIawSQsNCcEkhP7bLTRbsHmku6-v7Fqqjw4KJH6ELg0k3uBV4MLGtUgGo6xNWHP9osOxQPFZZC19nUXumagIrUpuf76hwqjGwu-XEGvch-Yd3Qc6WW8VSF76GuxqGclDJyWp8ISV4Sl6uaPHNFgPWE-W8-XdDPRNwLgzljNvEvNksLcP7pl03sIIDw"/>
+</div>
+<div class="absolute bottom-0 left-0 z-20 p-6 md:p-10 max-w-2xl">
+<div class="flex items-center gap-2 mb-3">
+<span class="bg-primary-container text-on-primary-container text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-widest">Trending #1</span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">2.4M views • 4 hours ago</span>
+</div>
+<h1 class="font-display-lg text-headline-lg md:text-display-lg text-on-surface mb-4 leading-tight">Neon Nights: The Evolution of Synthwave Visuals</h1>
+<div class="flex gap-4 items-center">
+<button class="bg-primary text-on-primary px-8 py-3 rounded-full font-bold hover:scale-105 transition-transform flex items-center gap-2">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">play_arrow</span> Watch Now
+                        </button>
+<button class="bg-white/10 backdrop-blur-md text-on-surface px-6 py-3 rounded-full font-bold hover:bg-white/20 transition-all">
+                            Save for later
+                        </button>
+</div>
+</div>
+</section>
+<!-- Video Grid Section -->
+<section>
+<div class="flex justify-between items-center mb-6">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Recommended for you</h2>
+<button class="text-primary font-label-md text-label-md hover:underline flex items-center gap-1">
+                        View all <span class="material-symbols-outlined text-sm">chevron_right</span>
+</button>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
+<!-- Video Card 1 -->
+<div class="group cursor-pointer">
+<div class="relative aspect-video rounded-xl overflow-hidden mb-3 video-glow transition-all duration-300">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Close up of high-end mechanical keyboard switches with RGB lighting radiating a soft amber glow. Photorealistic style with shallow depth of field, focused on the intricate textures of the keycaps. Dark mode aesthetic with high contrast and warm primary accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuANbIw4wemVZqsuMO7mVL3KWGFUZ5vFrpXGzvkL0T6-YY7nhDRiEFV1ZQkeAHtwrekeC3fauc8IChnTUja6PkG2RDbRBASsXNtdxnNr2CD-5IuarkE8KbxsZpjSFRgSa8owoyUUoSby0HCh7GjDEvUMiCaPOQguHMoUR9UWbjzoya9nKr8WJS9uNBSiRuxiwArmP08Gis7qOIgn6hT09iwlcorA-PY1VfIgqBY3dL2Dm_LlE0hzIR-J1PTwsoWqG7_spFGg2510Vw"/>
+<div class="absolute bottom-2 right-2 bg-black/80 text-white font-label-sm text-label-sm px-1.5 py-0.5 rounded">12:45</div>
+<div class="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-6xl text-white">play_circle</span>
+</div>
+</div>
+<div class="flex gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A professional studio portrait of a young digital artist with a creative aesthetic. Soft dramatic lighting, minimalist background, focused and visionary expression. High resolution photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCKLJKx_P3JvOICvjSxvfBBI4YPLil8G6B0A-FkW3OuoA7bCmnb3SKyr4Koz-sl_VheStzmGJBolk0vKq_DMBr5ixqMznLvwuYhjyIw-lmMx_Cm5DQx3osDKSBD4wQ32PDzXJoJ0f8DpZ9FY2LxftBiryfpLQReP_0Jw8MX2MJQSqMsm5jHuywvm_18TCbH9RvTA3Fv_JAkMI3jIeUJfry_PHDFPCQ0vzo1tACmYVKEoZ1RyYZQgWIh6l7wUeqwDIA97__K9-Hdsw"/>
+</div>
+<div class="flex flex-col">
+<h3 class="font-headline-md text-body-lg text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors">Building the Ultimate Creative Studio: 2024 Edition</h3>
+<p class="text-on-surface-variant font-label-md text-label-md mt-1">DesignMaster Pro</p>
+<p class="text-on-surface-variant font-label-sm text-label-sm">842K views • 2 days ago</p>
+</div>
+</div>
+</div>
+<!-- Video Card 2 -->
+<div class="group cursor-pointer">
+<div class="relative aspect-video rounded-xl overflow-hidden mb-3 video-glow transition-all duration-300">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Aerial drone shot of a misty mountain range at sunrise. The peaks are silhouetted against a gradient sky of deep purples and soft oranges. Cinematic landscape photography with a professional, serene mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBYeIDkYvsX2hBsHdlxOg1jIHEDS0pz2J5ZCWF1Rxipqpg3BFxwjwYsanPI6kQyq6rGOdJ2H5UYqCkyNhOEzLHh1Kms5IMaldlbL9uvLXXE_mTCg3KCNLGJcCaqUDIn24oH4YhRkjr6-GFrVgh5q0WqGRYI6RV7LKoFGZ9zmD3iVd91rroVOk4RIYavZedqkTjMjJ9PrvaqkKgkqGnsbBeF98bmeCykASl3v5iVKgDTVXDi9iEQiWzfbMFs4wScJ4vKHsE-MlmnkA"/>
+<div class="absolute bottom-2 right-2 bg-black/80 text-white font-label-sm text-label-sm px-1.5 py-0.5 rounded">24:12</div>
+<div class="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-6xl text-white">play_circle</span>
+</div>
+</div>
+<div class="flex gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Iconic logo-style portrait of a traveler with a rugged explorer aesthetic. Backlit by natural golden hour light, high quality texture." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB53ND8RC2osqq4pG3vZNWmkkSHT_QWjXuDqCJ3Ul_1Lf_XtgAY_dpc5EjwFylabrUc7BglrJNUtOcBrqK15lIbJNLRO9ZWwuSFRpreNam2jpD0jTUeMXYYnrd30sMSIXHPfMe92HIMaht6uRGfJxlJMWzqPryiAs9On7ogiFYd3zrXlTAduCXFZ4rLcyQ_HrSyC8zP9kj91CycNlGr4oWFgZwOX1k5CkAxAEAE-wOBECIbJy65n1OIuqjx0ldpLuyx_x15-oChmw"/>
+</div>
+<div class="flex flex-col">
+<h3 class="font-headline-md text-body-lg text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors">Lost in the Alps: A Solo Filmmaker's Journey</h3>
+<p class="text-on-surface-variant font-label-md text-label-md mt-1">Wanderlust Visuals</p>
+<p class="text-on-surface-variant font-label-sm text-label-sm">1.2M views • 1 week ago</p>
+</div>
+</div>
+</div>
+<!-- Video Card 3 -->
+<div class="group cursor-pointer">
+<div class="relative aspect-video rounded-xl overflow-hidden mb-3 video-glow transition-all duration-300">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Abstract 3D rendered visualization of neural networks and data flow. Glowing lines of light in primary red and cool silver pulse against a dark, tech-focused background. Modern corporate technology aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCkKN9_VqBnxbnYkuECp_Ti_QmdGMvLXD4IaPUD7wxbRUkiGJVok9iRkIU-xML76WcleseisMeCNtnVbH7ocMK-oEy8nyVvWCxXi61GzYklzFZpxTzGyr1eGoCwoFsrqxw9Csyda2l4pLCwWT5n6iU0GJPlMIG0q00cXxYOw-EC9X-VYFc7aNEMvrS5JD2JWwLhHXgPF3HdxceuG-VSyGL0shHn2g4NaUnpnCt9DtpkewvN34JxFWhZMx6yL0WRzI4PC8oo2-OiyQ"/>
+<div class="absolute bottom-2 right-2 bg-black/80 text-white font-label-sm text-label-sm px-1.5 py-0.5 rounded">08:30</div>
+<div class="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-6xl text-white">play_circle</span>
+</div>
+</div>
+<div class="flex gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Close up of a modern computer chip or CPU with glowing light paths. High-tech engineering aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBPfnmNNAOKJaaZyVTgvY6kHjMSC3r7wWU_vcrksnlyiFu45FUtBgtzxNwO-yG70sfPIVCGgtz4pTTrK0p1n46akvtWR8jzHNL5rz5cBxsI8RbRB1Om3t7sLtfsPT0pUeDsI8SOLX1-3U5Sft3YocXgPcXHEfsWFF6Ju0_GYcLmlslT9ogLs0ZDaMgPcncbR7aGTv5kmBqI-ppsFLOP5h-QxCC1g01zq7cL7GFp7tEDjgAnZIzWJEP481l32H8TD5bCg07ebn4HOg"/>
+</div>
+<div class="flex flex-col">
+<h3 class="font-headline-md text-body-lg text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors">AI is Changing the Way We Code: The Truth</h3>
+<p class="text-on-surface-variant font-label-md text-label-md mt-1">TechPulse Daily</p>
+<p class="text-on-surface-variant font-label-sm text-label-sm">450K views • 5 hours ago</p>
+</div>
+</div>
+</div>
+<!-- Video Card 4 -->
+<div class="group cursor-pointer">
+<div class="relative aspect-video rounded-xl overflow-hidden mb-3 video-glow transition-all duration-300">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Macro photography of espresso being poured into a sleek glass cup. Liquid textures, steam, and golden crema are captured with high precision. Minimalist kitchen setting with dark stone surfaces." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB9DbnpsZDz-UC2nmUdPPS5dwCoQYHgesLnSIkITDFBtfc6GawPvoCb6XcB-uxHpYbp8sDMzAqkGztDxyBHt6MG09ezifddj3IUksODY7AqDaOpexalXSQpC_K_CtSV8u7eAngf6Ju5cB6yNpDzQq6Q7HWI5iKQP8ud9rzvYln6_hkndyyk_tfK9TXjJGfQKjcu1Jahl5j_YzTsA9MD_yIfCFCSs5ot9Rschgjw1ZIcUO2ErBVNDci1ZcHjjX8hTjGA_kIUgfxiWA"/>
+<div class="absolute bottom-2 right-2 bg-black/80 text-white font-label-sm text-label-sm px-1.5 py-0.5 rounded">15:55</div>
+<div class="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-6xl text-white">play_circle</span>
+</div>
+</div>
+<div class="flex gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A profile photo of a barista in a modern cafe. Authentic, warm lighting, professional craft aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCa81o4PWBE0ad2ChhA2fo4kTNH8z1BPksSnO_zo2BmOclDBsT7dgu4VcM80kqW9_FiQoNV9cS3qwed3dKiEtiEATIRLY3Ux0XeHJ5anaDckV7V_qmUhg5VN99YlOhh9benX6fFIS5wXLGNcUiT4mjkVpLDpwCOqqSHuC53AMEGhOpp76PnIotURrlBm756ErigvFN8fG9DU0eqjUnE35V-eJRT3JEY2KSwBPJiAZxMXHxgjUL6NNVwT60RQskyAAYy5NnsCI-kAQ"/>
+</div>
+<div class="flex flex-col">
+<h3 class="font-headline-md text-body-lg text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors">The Perfect Morning Routine for Peak Productivity</h3>
+<p class="text-on-surface-variant font-label-md text-label-md mt-1">Life Refined</p>
+<p class="text-on-surface-variant font-label-sm text-label-sm">215K views • 3 days ago</p>
+</div>
+</div>
+</div>
+<!-- Video Card 5 -->
+<div class="group cursor-pointer">
+<div class="relative aspect-video rounded-xl overflow-hidden mb-3 video-glow transition-all duration-300">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Dynamic shot of a high-end electric sports car racing through a modern tunnel. Motion blur effects, streaks of light from the headlights, and sleek metallic reflections. High-energy automotive photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBd0WRS8ERTWaWsTZDf8tQyeTRNp-quP2tX2qzEOwDl3prcWO8XbeGkWulFDQilY7RzenKbujrP_DFSBYnpb3aGKhgM4gTQPiYQlLlRBAl067yVSAnP4SfUBE9sJ9dIGJ3BZtdCtyx76hPUXYraYYzRcB7qfrdUKvTEkqtYMatFU1FtGGrmAaKlgoQILgYetDxDD4mIiC6f5nH-Kr90Bepf-mmVyEVRU4j3e8ZSYqqOyJjmkLY1mnEA4ADLiqWxBkoJ6BFS5F41Kg"/>
+<div class="absolute bottom-2 right-2 bg-black/80 text-white font-label-sm text-label-sm px-1.5 py-0.5 rounded">11:02</div>
+<div class="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-6xl text-white">play_circle</span>
+</div>
+</div>
+<div class="flex gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Portrait of a modern engineer with a sleek, tech-forward style. Professional and authoritative mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDI1j1NAAZRI7asCDwGWNTVixuXY6b1QLoChFWhmEt-TqughfR3RqlFjJoKGRDq7DhHsptg2L3rAwkDul97gmjUOp248T11TMGrVgzbpsjbWgrGSNEcubUzAtZP0ywoq6n4W2zzFy5nFwCzCAdDh8xMFqCRJ13ZnNMOr4b8OoOvDML6aOssWGR6Fhdc50LZhdNM1kL95y1XUR4bFWm8Z6PkdB4FCV1a9SUZseWZ72HVysc77xYwGICjNl_5_ITy7voSAVyWfBWA7w"/>
+</div>
+<div class="flex flex-col">
+<h3 class="font-headline-md text-body-lg text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors">Testing the Future: EV Hypercar Track Review</h3>
+<p class="text-on-surface-variant font-label-md text-label-md mt-1">Velocity Lab</p>
+<p class="text-on-surface-variant font-label-sm text-label-sm">3.1M views • 1 day ago</p>
+</div>
+</div>
+</div>
+<!-- Video Card 6 -->
+<div class="group cursor-pointer">
+<div class="relative aspect-video rounded-xl overflow-hidden mb-3 video-glow transition-all duration-300">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Close up of a DJ controller with glowing buttons and faders in a dark club environment. Bokeh lights in the background, high energy nightlife aesthetic, vibrant red and blue hues." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCtAMSFY9qNQZ1vCbp82tOjo1_nUFd2rKRMChDUi2VWUXBapKyKzTX8z54sG5d2AZua3Chmvo7BbNQTG6C10tDKCPLb03cm29U0ti0NhFUy2-9f--nA98s6arYsvYG7EC2auJq-tRtWHImEeeCcz30K4ldvsvl7GEZMTvUTe5bF4Z_3sxjJXh81sokpj_vZL_l6dkPs8FcSsB9i7osi6W_5k91XDSQThXqMRyBYcifKwF2iS0T6uwgVpXmwjd184lhV0Fi9G2BAKw"/>
+<div class="absolute bottom-2 right-2 bg-black/80 text-white font-label-sm text-label-sm px-1.5 py-0.5 rounded">1:14:20</div>
+<div class="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-6xl text-white">play_circle</span>
+</div>
+</div>
+<div class="flex gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Cool DJ profile picture, wearing headphones in a moody studio. Professional artist aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCrVS2evs1uq2htsjnzXnm4XbJgcDVPzJ88N7Tu4cpreLYdEWTTDvaUuA11_UuEITPTP7nDmRqOum6PzFHM3jQ5fA-It8hOFXCKHzXVHB_i28PKey_FZowlttmg-l-duk23Jyaw2aDY38VYP3YVT4wyAEuNbGA2sudjk-0ZDCz4EX4_Au75dHsIHBdi6SvhVwpFxavxtvgeEVWRHvSmmIGp8BmGiJWZa8Zu4IJL7J2bagHcMd8pqxtedikWPKfQCurBx6vkf7mhIQ"/>
+</div>
+<div class="flex flex-col">
+<h3 class="font-headline-md text-body-lg text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors">Midnight Mix Series: Deep House & Melodic Techno</h3>
+<p class="text-on-surface-variant font-label-md text-label-md mt-1">Djtube Originals</p>
+<p class="text-on-surface-variant font-label-sm text-label-sm">150K views • 6 hours ago</p>
+</div>
+</div>
+</div>
+<!-- Video Card 7 -->
+<div class="group cursor-pointer">
+<div class="relative aspect-video rounded-xl overflow-hidden mb-3 video-glow transition-all duration-300">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="A minimalist architect's workspace with large windows overlooking a city skyline. Sketches, a high-end laptop, and a small plant are perfectly arranged. Bright, clean, professional light-mode aesthetic but with deep contrast." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCC6QbGruCaPWDWAhbeKSyWSPF53tCExeZMT9PffjPxzaL5urRzNDna94tTVEsbTgCt-vqD1ktHUSCjEnGaeGUzeQ7OYxJ1_JOBpDTlm7vUpVpAboGqoXpVi2M9Ytuds2UDZxR_yvVYHUaEod7lLGlJw6A0XohRjXDs4XGc0O5NopIbkIXseGjZ7tw1k50yf56ldnQTZhwsvbjcWx9jGknX_2STxdMuYj3QWMCl2eVuEjrEOs8OE8bjMoTRKrLHRE6QLLQ7K9OL0Q"/>
+<div class="absolute bottom-2 right-2 bg-black/80 text-white font-label-sm text-label-sm px-1.5 py-0.5 rounded">18:30</div>
+<div class="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-6xl text-white">play_circle</span>
+</div>
+</div>
+<div class="flex gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A minimalist professional portrait of an architect. Serene and high-class style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCechkvS-ZYRyqyq7HNuMkkZdaWsrRGT9r2vva3PGPlr9mYH4QK26wMg8zuDMS-x8-bvLSw8IFP-gKp-3qJ71KwJLCpbNZcK70jA1Jw9keFuu56f0otlSD_wM9c7NhIk-4jNl_EsrDiUl7cC4AH7taVBA4n8gg6BxCOSASnKslEzhUzMVGczlANotQVtTJ-Fhj3SJdT7X2lTscS5KM_epGAEji1PV3yRCDlxaYctl6LPsAfuq00Qqvko8bW-Tb1mcii1g8gFNWww"/>
+</div>
+<div class="flex flex-col">
+<h3 class="font-headline-md text-body-lg text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors">Architecture for the Future: Sustainable Urban Design</h3>
+<p class="text-on-surface-variant font-label-md text-label-md mt-1">Urban Visionary</p>
+<p class="text-on-surface-variant font-label-sm text-label-sm">52K views • 12 hours ago</p>
+</div>
+</div>
+</div>
+<!-- Video Card 8 -->
+<div class="group cursor-pointer">
+<div class="relative aspect-video rounded-xl overflow-hidden mb-3 video-glow transition-all duration-300">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Professional gaming setup with triple monitors showing a futuristic e-sports game. Neon lighting in purple and red accents, ergonomic chair, and a high-performance PC with transparent panels showing cooling systems." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAoAvsf6YjhyqPT5mW7C1lPX1zbghkZ2Y71Ke7YWyIYkkBthqmeGnA1hbIQGnfhvch8wDZ_ug1IVBJVkMJEP-h20KGzWVo-baPeIDC0DiRSV8k12_KhME9qDaHkJojRrDQJSwrXAufthNAQLQgCjMA7wB3Gd2djjijrcXLZPGcBoiyTzBeDMr6g97Pai0QzrDN-fHN_EslfvprTAdYlwskJaXI3vxf7q1oCdb-_-r2IV7NhH9BsjJaG3UWskXw380JEhP_rCFthjQ"/>
+<div class="absolute bottom-2 right-2 bg-black/80 text-white font-label-sm text-label-sm px-1.5 py-0.5 rounded">42:15</div>
+<div class="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-6xl text-white">play_circle</span>
+</div>
+</div>
+<div class="flex gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high shrink-0 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Esports gamer profile picture with a professional branded jersey. Energetic and competitive mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBKTZUm5AU35GcPgGjH1HJIH3bAMShbcBFCYo4JHJd5CE5AGUHEmUG1LxyOhajq6KULEexuGEHLadtCfjhJvoUijBnHrfIyvbCUdOVpNd7YwdWSvKJcyZSd7f1X7CmTEFXsbcrJXdowNjJeqDfRP6MI3PMi4AbQlITBQKVK5y06etrhq5s1NG0OMQXiBZTRPCwN7qgiesNmAaZn195rCi0adGd6HSgixL-ieZqt5-2zUQZG0Zr-ph6SO_7QE1fGGiHRlvfASRfzpw"/>
+</div>
+<div class="flex flex-col">
+<h3 class="font-headline-md text-body-lg text-on-surface line-clamp-2 leading-snug group-hover:text-primary transition-colors">Top 10 Insane Plays: Global Invitational Finals</h3>
+<p class="text-on-surface-variant font-label-md text-label-md mt-1">Pro Gaming League</p>
+<p class="text-on-surface-variant font-label-sm text-label-sm">2.4M views • 1 day ago</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Footer -->
+<footer class="mt-20 border-t border-outline-variant w-full py-10 flex flex-col items-center gap-4 bg-surface dark:bg-surface">
+<span class="font-headline-md text-headline-md text-primary">Djtube</span>
+<div class="flex flex-wrap justify-center gap-x-6 gap-y-2 text-center max-w-3xl">
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">About</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Press</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Copyright</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Contact us</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Creators</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Advertise</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Developers</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Terms</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Privacy</a>
+<a class="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer" href="#">Policy & Safety</a>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-4 opacity-50">© 2024 Djtube. All rights reserved.</p>
+</footer>
+</main>
+</div>
+<!-- Mobile Navigation Bar -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full bg-surface-container flex justify-around items-center h-16 z-50 px-2">
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="text-[10px] font-bold">Home</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-on-surface-variant" href="#">
+<span class="material-symbols-outlined">trending_up</span>
+<span class="text-[10px]">Trending</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-on-surface-variant" href="#">
+<span class="material-symbols-outlined">add_circle</span>
+<span class="text-[10px]">Create</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-on-surface-variant" href="#">
+<span class="material-symbols-outlined">subscriptions</span>
+<span class="text-[10px]">Subs</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-on-surface-variant" href="#">
+<span class="material-symbols-outlined">video_library</span>
+<span class="text-[10px]">Library</span>
+</a>
+</nav>
+<script>
+        // Micro-interactions and hover effects
+        document.querySelectorAll('.group').forEach(card => {
+            card.addEventListener('mouseenter', () => {
+                const badge = card.querySelector('.font-label-sm');
+                if (badge) badge.style.opacity = '0';
+            });
+            card.addEventListener('mouseleave', () => {
+                const badge = card.querySelector('.font-label-sm');
+                if (badge) badge.style.opacity = '1';
+            });
+        });
+
+        // Search bar focus effect
+        const searchInput = document.querySelector('input[type="text"]');
+        searchInput.addEventListener('focus', () => {
+            searchInput.parentElement.classList.add('scale-[1.02]');
+        });
+        searchInput.addEventListener('blur', () => {
+            searchInput.parentElement.classList.remove('scale-[1.02]');
+        });
+    </script>
+</body></html>

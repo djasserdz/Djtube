@@ -41,14 +41,11 @@ class EmailService:
         Create a new email verification token for a user.
         Returns the token record and the raw token.
         """
-        # Generate and hash token
         raw_token = EmailService.generate_token()
         token_hash = EmailService.hash_token(raw_token)
         
-        # Set expiration (24 hours from now)
         expires_at = datetime.utcnow() + timedelta(hours=24)
         
-        # Create token record
         verification_token = EmailVerificationToken(
             user_id=user_id,
             token_hash=token_hash,
@@ -63,10 +60,8 @@ class EmailService:
         """
         Verify an email verification token.
         """
-        # Hash the provided token
         token_hash = EmailService.hash_token(token)
         
-        # Find the token in database
         result = await db.execute(
             select(EmailVerificationToken)
             .where(EmailVerificationToken.token_hash == token_hash)
@@ -80,19 +75,15 @@ class EmailService:
                 "message": "Invalid verification token"
             }
         
-        # Check if token is expired
         if verification_token.expires_at < datetime.now(UTC):
-            # Soft delete expired token
             await BaseRepository.delete(db, verification_token)
             return {
                 "success": False,
                 "message": "Verification token has expired"
             }
         
-        # Delete the token after successful verification
         await BaseRepository.delete(db, verification_token)
         
-        # Update user's email verification status
         from src.auth.models.user import User
         user = await UserRepository.get_by_id(db, verification_token.user_id)
         if user:
@@ -109,7 +100,6 @@ class EmailService:
         """
         Send a verification email to a user.
         """
-        # Get user information
         user = await UserRepository.get_by_id(db, user_id)
         if not user:
             raise HTTPException(
@@ -117,13 +107,10 @@ class EmailService:
                 detail="User not found"
             )
         
-        # Create verification token and get raw token
         verification_token, raw_token = await EmailService.create_verification_token(user_id, db)
         
-        # Create verification link
         verification_link =  f"http://localhost:8000/api/v1/email/verify?token={raw_token}"
 
-        # Send email
         success = await email_client.send_verification_email(
             to_email=user.email,
             verification_link=verification_link
@@ -142,7 +129,6 @@ class EmailService:
         """
         Resend a verification email to a user.
         """
-        # Find user by email
         user = await UserRepository.get_by_email(db, email)
         if not user:
             raise HTTPException(
@@ -150,14 +136,12 @@ class EmailService:
                 detail="User not found"
             )
         
-        # Check if user is already verified
         if user.email_verified_at:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Email is already verified"
             )
         
-        # Send new verification email
         return await EmailService.send_verification_email(user.user_id, db)
     
     @staticmethod
@@ -165,7 +149,6 @@ class EmailService:
         """
         Send a password reset email to a user.
         """
-        # Get user information
         user = await UserRepository.get_by_id(db, user_id)
         if not user:
             raise HTTPException(
@@ -173,14 +156,11 @@ class EmailService:
                 detail="User not found"
             )
         
-        # Generate reset token
         raw_token = EmailService.generate_token()
         token_hash = EmailService.hash_token(raw_token)
         
-        # Set expiration (1 hour from now)
         expires_at = datetime.utcnow() + timedelta(hours=1)
         
-        # Create password reset token
         reset_token = PasswordResetToken(
             user_id=user_id,
             token_hash=token_hash,
@@ -189,10 +169,8 @@ class EmailService:
         
         await PasswordRepository.create_token(db, reset_token)
         
-        # Create reset link
         reset_link = f"http://localhost:8000/reset-password?token={raw_token}"
         
-        # Send email
         success = await email_client.send_password_reset_email(
             to_email=user.email,
             reset_link=reset_link
@@ -207,5 +185,4 @@ class EmailService:
         return "Password reset email sent successfully"
 
 
-# Convenience instance
 email_service = EmailService()

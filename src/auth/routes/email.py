@@ -12,7 +12,7 @@ from src.auth.schemas.email import (
     ResendVerificationEmailRequest,
 )
 
-router = APIRouter(prefix="/email", tags=["Email"])
+router = APIRouter(prefix="/email")
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
