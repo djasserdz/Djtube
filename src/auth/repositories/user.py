@@ -44,5 +44,5 @@ class UserRepository(BaseRepository[User]):
     async def delete(
         session: AsyncSession,
         user: User,
-    ) -> None:
-        await BaseRepository.delete(session, user)
+    ) -> User:
+        return await BaseRepository.delete(session, user)

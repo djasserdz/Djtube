@@ -71,7 +71,7 @@ async def update_user(
     return user
 
 
-@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{user_id}", response_model=UserRead)
 async def delete_user(
     user_id: uuid.UUID, 
     token: str = Depends(oauth2_scheme),
@@ -90,7 +90,8 @@ async def delete_user(
             detail="You can only delete your own account"
         )
     
-    await user_service.delete_user(user_id, db)
+    user = await user_service.delete_user(user_id, db)
+    return user
 
 
 @router.post("/{user_id}/change-password")

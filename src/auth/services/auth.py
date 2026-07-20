@@ -1,6 +1,5 @@
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 from src.auth.utils import (
     hash_password, 
     verify_password, 
@@ -11,6 +10,9 @@ from src.auth.utils import (
 )
 from src.auth.models.user import User
 from src.auth.schemas.auth import UserRegister, UserLogin
+from src.auth.repositories.user import UserRepository
+from src.shared.repository import BaseRepository
+from src.auth.services.email import EmailService
 
 
 class AuthService:
@@ -29,10 +31,7 @@ class AuthService:
             )
         
         # Check if user already exists
-        result = await db.execute(
-            select(User).where(User.email == user_data.email)
-        )
-        existing_user = result.scalar_one_or_none()
+        existing_user = await UserRepository.get_by_email(db, user_data.email)
         
         if existing_user:
             raise HTTPException(
@@ -41,10 +40,7 @@ class AuthService:
             )
         
         # Check if username already exists
-        result = await db.execute(
-            select(User).where(User.username == user_data.username)
-        )
-        existing_username = result.scalar_one_or_none()
+        existing_username = await UserRepository.get_by_username(db, user_data.username)
         
         if existing_username:
             raise HTTPException(
@@ -61,23 +57,27 @@ class AuthService:
             username=user_data.username,
             hashed_password=hashed_password
         )
+
         
-        db.add(new_user)
-        await db.commit()
-        await db.refresh(new_user)
         
-        return new_user
-    
+        user = await UserRepository.create(db, new_user)
+
+        try:
+            await EmailService.send_verification_email(user.user_id,db)
+        except Exception:
+            # Log the error
+            # User was created successfully
+            pass
+        
+        return user
+            
     @staticmethod
     async def login_user(login_data: UserLogin, db: AsyncSession) -> dict:
         """
         Login user and return access token.
         """
         # Find user by email
-        result = await db.execute(
-            select(User).where(User.email == login_data.email)
-        )
-        user = result.scalar_one_or_none()
+        user = await UserRepository.get_by_email(db, login_data.email)
         
         if not user:
             raise HTTPException(
@@ -121,10 +121,7 @@ class AuthService:
             )
         
         # Get user from database
-        result = await db.execute(
-            select(User).where(User.user_id == user_info["user_id"])
-        )
-        user = result.scalar_one_or_none()
+        user = await UserRepository.get_by_id(db, user_info["user_id"])
         
         if not user:
             raise HTTPException(

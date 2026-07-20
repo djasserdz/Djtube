@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from src.shared.database import database, create_tables
 from src.routers import health 
-from src.routers import email as EmailRouter 
+from src.auth.routes.email import router as EmailRouter 
 from src.auth.routes import auth as AuthRouter
 from src.auth.routes import user as UserRouter
 from src.auth.models import user, password, email  # Import models to register them with Base
@@ -25,7 +25,7 @@ app.add_middleware(
 
 # Include routers
 app.include_router(health.router, prefix="/api/v1", tags=["health"])
-app.include_router(EmailRouter.router, prefix="/api/v1/email", tags=["email"])
+app.include_router(EmailRouter, prefix="/api/v1", tags=["email"])
 app.include_router(AuthRouter.router, prefix="/api/v1/auth", tags=["auth"])
 app.include_router(UserRouter.router, prefix="/api/v1/users", tags=["users"])
 

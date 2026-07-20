@@ -1,9 +1,10 @@
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 from src.auth.utils import hash_password, verify_password
 from src.auth.models.user import User
 from src.auth.schemas.user import UserCreate, UserUpdate
+from src.auth.repositories.user import UserRepository
+from src.shared.repository import BaseRepository
 from typing import Optional, List
 import uuid
 
@@ -16,10 +17,7 @@ class UserService:
         """
         Get a user by ID.
         """
-        result = await db.execute(
-            select(User).where(User.user_id == user_id)
-        )
-        user = result.scalar_one_or_none()
+        user = await UserRepository.get_by_id(db, user_id)
         
         if not user:
             raise HTTPException(
@@ -34,30 +32,21 @@ class UserService:
         """
         Get a user by email.
         """
-        result = await db.execute(
-            select(User).where(User.email == email)
-        )
-        return result.scalar_one_or_none()
+        return await UserRepository.get_by_email(db, email)
     
     @staticmethod
     async def get_user_by_username(username: str, db: AsyncSession) -> Optional[User]:
         """
         Get a user by username.
         """
-        result = await db.execute(
-            select(User).where(User.username == username)
-        )
-        return result.scalar_one_or_none()
+        return await UserRepository.get_by_username(db, username)
     
     @staticmethod
     async def get_all_users(db: AsyncSession, skip: int = 0, limit: int = 100) -> List[User]:
         """
         Get all users with pagination.
         """
-        result = await db.execute(
-            select(User).offset(skip).limit(limit)
-        )
-        return result.scalars().all()
+        return await BaseRepository.get_all(db, User, skip=skip, limit=limit)
     
     @staticmethod
     async def create_user(user_data: UserCreate, db: AsyncSession) -> User:
@@ -90,11 +79,7 @@ class UserService:
             hashed_password=hashed_password
         )
         
-        db.add(new_user)
-        await db.commit()
-        await db.refresh(new_user)
-        
-        return new_user
+        return await UserRepository.create(db, new_user)
     
     @staticmethod
     async def update_user(user_id: uuid.UUID, user_data: UserUpdate, db: AsyncSession) -> User:
@@ -125,23 +110,44 @@ class UserService:
                 )
             user.username = user_data.username
         
-        await db.commit()
-        await db.refresh(user)
-        
-        return user
+        return await BaseRepository.update(db, user)
     
     @staticmethod
-    async def delete_user(user_id: uuid.UUID, db: AsyncSession) -> None:
+    async def delete_user(user_id: uuid.UUID, db: AsyncSession) -> User:
         """
         Delete a user (soft delete by setting deleted_at).
         """
-        from datetime import datetime, timezone
-        
+        user = await UserService.get_user_by_id(user_id, db)
+        return await UserRepository.delete(db, user)
+    
+    @staticmethod
+    async def change_password(user_id: uuid.UUID, old_password: str, new_password: str, db: AsyncSession) -> None:
+        """
+        Change user password.
+        """
         user = await UserService.get_user_by_id(user_id, db)
         
-        # Soft delete
-        user.deleted_at = datetime.now(timezone.utc)
+        # Verify old password
+        if not verify_password(old_password, user.hashed_password):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Incorrect old password"
+            )
         
-        await db.commit()
+        # Hash new password
+        user.hashed_password = hash_password(new_password)
+        
+        await BaseRepository.update(db, user)
+    
+    @staticmethod
+    async def deactivate_user(user_id: uuid.UUID, db: AsyncSession) -> User:
+        """
+        Deactivate a user account.
+        """
+        user = await UserService.get_user_by_id(user_id, db)
+        await UserRepository.delete(db, user)
+        return user
 
+
+# Convenience instance
 user_service = UserService()
