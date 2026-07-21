@@ -1,86 +1,25 @@
-<template>
-  <div id="app">
-    <header>
-      <h1>FastAPI + Vue.js Boilerplate</h1>
-    </header>
-    <main>
-      <div class="health-check">
-        <h2>Health Check</h2>
-        <button @click="checkHealth">Check Backend Health</button>
-        <div v-if="healthStatus" class="status">
-          <p><strong>Status:</strong> {{ healthStatus.status }}</p>
-          <p><strong>Database:</strong> {{ healthStatus.database }}</p>
-          <p v-if="healthStatus.error"><strong>Error:</strong> {{ healthStatus.error }}</p>
-        </div>
-      </div>
-    </main>
-  </div>
-</template>
+<script setup>
+import { ref } from 'vue'
+import { RouterView } from 'vue-router'
+import TopNavBar from './components/layout/TopNavBar.vue'
+import SideNavBar from './components/layout/SideNavBar.vue'
+import MobileBottomNav from './components/layout/MobileBottomNav.vue'
 
-<script>
-import axios from 'axios';
-
-export default {
-  name: 'App',
-  data() {
-    return {
-      healthStatus: null
-    }
-  },
-  methods: {
-    async checkHealth() {
-      try {
-        const response = await axios.get('/api/v1/health');
-        this.healthStatus = response.data;
-      } catch (error) {
-        this.healthStatus = {
-          status: 'error',
-          database: 'unknown',
-          error: error.message
-        };
-      }
-    }
-  }
-}
+const mobileMenuOpen = ref(false)
 </script>
 
-<style>
-#app {
-  font-family: Arial, sans-serif;
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 20px;
-}
+<template>
+  <div class="font-body-lg text-body-lg overflow-x-hidden min-h-screen bg-background">
+    <TopNavBar @toggle-menu="mobileMenuOpen = !mobileMenuOpen" />
 
-header {
-  text-align: center;
-  margin-bottom: 40px;
-}
+    <div class="flex pt-16 min-h-screen">
+      <SideNavBar />
 
-.health-check {
-  padding: 20px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-}
+      <main class="flex-1 md:ml-64 px-margin-mobile md:px-margin-desktop py-6 overflow-y-auto">
+        <RouterView />
+      </main>
+    </div>
 
-button {
-  padding: 10px 20px;
-  background-color: #42b883;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 16px;
-}
-
-button:hover {
-  background-color: #3aa876;
-}
-
-.status {
-  margin-top: 20px;
-  padding: 15px;
-  background-color: #f5f5f5;
-  border-radius: 4px;
-}
-</style>
+    <MobileBottomNav variant="full" />
+  </div>
+</template>
