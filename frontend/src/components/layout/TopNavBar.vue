@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/AuthStore';
 
@@ -15,6 +15,8 @@ const userInitial = computed(() => {
   const name = AuthStore.user?.username || AuthStore.user?.email || ''
   return name.trim().charAt(0).toUpperCase() || null
 })
+
+const isAuthenticated = computed(() => !!AuthStore.token && !!AuthStore.user)
 
 function toggleAccountMenu() {
   isMenuOpen.value = !isMenuOpen.value
@@ -40,6 +42,15 @@ async function handleLogout() {
     router.push("/login")
   }
 }
+
+// Watch for token changes to fetch user data
+watch(() => AuthStore.token, (newToken) => {
+  if (newToken && !AuthStore.user) {
+    AuthStore.fetchUser().catch(e => {
+      console.error("Failed to fetch user:", e.response?.data || e.message)
+    })
+  }
+})
 
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
@@ -87,66 +98,85 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="flex items-center gap-2 md:gap-4">
-      <button
-        class="p-2 cursor-pointer active:opacity-80 hover:bg-surface-container-high transition-colors rounded-full"
-        aria-label="Go live"
-      >
-        <span class="material-symbols-outlined text-primary">video_call</span>
-      </button>
-      <button
-        class="p-2 cursor-pointer active:opacity-80 hover:bg-surface-container-high transition-colors rounded-full relative"
-        aria-label="Notifications"
-      >
-        <span class="material-symbols-outlined text-primary">notifications</span>
-        <span class="absolute top-2 right-2 w-2 h-2 bg-primary-container rounded-full"></span>
-      </button>
-
-      <div class="relative" ref="accountMenuRef">
+      <!-- Authenticated User Interface -->
+      <template v-if="isAuthenticated">
         <button
-          class="cursor-pointer active:opacity-80 transition-colors rounded-full flex items-center justify-center"
-          aria-label="Account"
-          :aria-expanded="isMenuOpen"
-          @click="toggleAccountMenu"
+          class="p-2 cursor-pointer active:opacity-80 hover:bg-surface-container-high transition-colors rounded-full"
+          aria-label="Go live"
         >
-          <span
-            v-if="userInitial"
-            class="w-9 h-9 rounded-full bg-primary text-on-primary font-headline-md text-headline-md flex items-center justify-center select-none"
-          >
-            {{ userInitial }}
-          </span>
-          <span v-else class="material-symbols-outlined text-primary text-4xl">account_circle</span>
+          <span class="material-symbols-outlined text-primary">video_call</span>
+        </button>
+        <button
+          class="p-2 cursor-pointer active:opacity-80 hover:bg-surface-container-high transition-colors rounded-full relative"
+          aria-label="Notifications"
+        >
+          <span class="material-symbols-outlined text-primary">notifications</span>
+          <span class="absolute top-2 right-2 w-2 h-2 bg-primary-container rounded-full"></span>
         </button>
 
-        <transition
-          enter-active-class="transition ease-out duration-150"
-          enter-from-class="opacity-0 scale-95 -translate-y-1"
-          enter-to-class="opacity-100 scale-100 translate-y-0"
-          leave-active-class="transition ease-in duration-100"
-          leave-from-class="opacity-100 scale-100 translate-y-0"
-          leave-to-class="opacity-0 scale-95 -translate-y-1"
-        >
-          <div
-            v-if="isMenuOpen"
-            class="absolute right-0 mt-2 w-48 bg-surface-container-low border border-outline-variant/30 rounded-lg shadow-2xl overflow-hidden origin-top-right"
+        <div class="relative" ref="accountMenuRef">
+          <button
+            class="cursor-pointer active:opacity-80 transition-colors rounded-full flex items-center justify-center"
+            aria-label="Account"
+            :aria-expanded="isMenuOpen"
+            @click="toggleAccountMenu"
           >
-            <router-link
-              to="/profile"
-              class="flex items-center gap-3 px-4 py-3 text-on-surface hover:bg-surface-container-high transition-colors"
-              @click="closeAccountMenu"
+            <span
+              v-if="userInitial"
+              class="w-9 h-9 rounded-full bg-primary text-on-primary font-headline-md text-headline-md flex items-center justify-center select-none"
             >
-              <span class="material-symbols-outlined text-on-surface-variant">person</span>
-              <span class="font-label-md text-label-md">Profile</span>
-            </router-link>
-            <button
-              class="w-full flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-surface-container-high transition-colors cursor-pointer text-left"
-              @click="handleLogout"
+              {{ userInitial }}
+            </span>
+            <span v-else class="material-symbols-outlined text-primary text-4xl">account_circle</span>
+          </button>
+
+          <transition
+            enter-active-class="transition ease-out duration-150"
+            enter-from-class="opacity-0 scale-95 -translate-y-1"
+            enter-to-class="opacity-100 scale-100 translate-y-0"
+            leave-active-class="transition ease-in duration-100"
+            leave-from-class="opacity-100 scale-100 translate-y-0"
+            leave-to-class="opacity-0 scale-95 -translate-y-1"
+          >
+            <div
+              v-if="isMenuOpen"
+              class="absolute right-0 mt-2 w-48 bg-surface-container-low border border-outline-variant/30 rounded-lg shadow-2xl overflow-hidden origin-top-right"
             >
-              <span class="material-symbols-outlined">logout</span>
-              <span class="font-label-md text-label-md">Log out</span>
-            </button>
-          </div>
-        </transition>
-      </div>
+              <router-link
+                to="/profile"
+                class="flex items-center gap-3 px-4 py-3 text-on-surface hover:bg-surface-container-high transition-colors"
+                @click="closeAccountMenu"
+              >
+                <span class="material-symbols-outlined text-on-surface-variant">person</span>
+                <span class="font-label-md text-label-md">Profile</span>
+              </router-link>
+              <button
+                class="w-full flex items-center gap-3 px-4 py-3 text-red-500 hover:bg-surface-container-high transition-colors cursor-pointer text-left"
+                @click="handleLogout"
+              >
+                <span class="material-symbols-outlined">logout</span>
+                <span class="font-label-md text-label-md">Log out</span>
+              </button>
+            </div>
+          </transition>
+        </div>
+      </template>
+
+      <!-- Guest Interface -->
+      <template v-else>
+        <router-link
+          to="/login"
+          class="px-4 py-2 text-primary font-label-md text-label-md hover:bg-surface-container-high transition-colors rounded-lg"
+        >
+          Sign in
+        </router-link>
+        <router-link
+          to="/register"
+          class="px-4 py-2 bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-colors rounded-lg"
+        >
+          Sign up
+        </router-link>
+      </template>
     </div>
   </header>
 </template>

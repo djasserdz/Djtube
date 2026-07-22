@@ -6,6 +6,7 @@ import OrDivider from '../components/form/OrDivider.vue'
 import SocialLoginButtons from '../components/form/SocialLoginButtons.vue'
 import AppFooter from '../components/layout/AppFooter.vue'
 import { useAuthStore } from '../stores/AuthStore.js'
+import { RouterLink } from 'vue-router'
 
 const router = useRouter()
 const AuthStore = useAuthStore()
@@ -35,7 +36,13 @@ async function handleSubmit() {
 
     console.log("login successfully", data);
 
-    router.push("/");
+    // Check if email is verified
+    if (data.user && data.user.emailVerified) {
+      router.push("/home");
+    } else {
+      // Redirect to verify email page
+      router.push("/verify-email");
+    }
 
   } catch (e) {
     errorMessage.value =
@@ -109,6 +116,9 @@ function handleSocialLogin(provider) {
             />
             <span class="font-label-md text-label-md text-on-surface-variant">Keep me logged in</span>
           </label>
+
+          <RouterLink to="forgot-Password">Forgot Password ?</RouterLink>
+          
 
           <button
             type="submit"

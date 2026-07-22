@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status,Query
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,27 +49,27 @@ async def resend_verification_email(
     """
     Resend a verification email.
     """
-    message = await email_service.resend_verification_email(
+    result = await email_service.resend_verification_email(
         request.email,
         db,
     )
 
-    return {"message": message}
+    return result
 
 
-@router.post(
+@router.get(
     "/verify",
     status_code=status.HTTP_200_OK,
 )
 async def verify_email(
-    request: EmailVerificationRequest,
+    token: str = Query(...),
     db: AsyncSession = Depends(get_db),
 ):
     """
     Verify an email address.
     """
     return await email_service.verify_email_token(
-        request.token,
+        token,
         db,
     )
 

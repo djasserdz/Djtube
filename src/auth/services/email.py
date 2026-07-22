@@ -125,7 +125,7 @@ class EmailService:
         return "Verification email sent successfully"
     
     @staticmethod
-    async def resend_verification_email(email: str, db: AsyncSession) -> str:
+    async def resend_verification_email(email: str, db: AsyncSession) -> dict:
         """
         Resend a verification email to a user.
         """
@@ -142,7 +142,28 @@ class EmailService:
                 detail="Email is already verified"
             )
         
-        return await EmailService.send_verification_email(user.user_id, db)
+        # Generate verification token for immediate return
+        verification_token, raw_token = await EmailService.create_verification_token(user.user_id, db)
+        
+        # Create verification link
+        verification_link = f"http://localhost:8000/api/v1/email/verify?token={raw_token}"
+        
+        # Send email
+        success = await email_client.send_verification_email(
+            to_email=user.email,
+            verification_link=verification_link
+        )
+        
+        if not success:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to send verification email"
+            )
+        
+        return {
+            "message": "Verification email sent successfully",
+            "verification_url": verification_link
+        }
     
     @staticmethod
     async def send_password_reset_email(user_id: uuid.UUID, db: AsyncSession) -> str:

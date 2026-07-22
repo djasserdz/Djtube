@@ -97,11 +97,17 @@ async function handleSubmit() {
     console.log("Registration successful:", data);
 
     fullName.value = "";
-    email.value = "";
     password.value = "";
     agreedToTerms.value = false;
 
-    router.push("/login");
+    // Check if email is verified or redirect to verification URL
+    if (data.user && data.user.emailVerified) {
+      router.push("/home");
+    } else {
+      // Backend sends email with verification link
+      // Redirect to verify-email page and pre-fill email
+      router.push("/verify-email");
+    }
 
   } catch (e) {
     errorMessage.value =

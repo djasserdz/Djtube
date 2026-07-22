@@ -6,6 +6,7 @@ import SideNavBar from './components/layout/SideNavBar.vue'
 import MobileBottomNav from './components/layout/MobileBottomNav.vue'
 
 const mobileMenuOpen = ref(false)
+const sidebarCollapsed = ref(false)
 </script>
 
 <template>
@@ -13,9 +14,14 @@ const mobileMenuOpen = ref(false)
     <TopNavBar @toggle-menu="mobileMenuOpen = !mobileMenuOpen" />
 
     <div class="flex pt-16 min-h-screen">
-      <SideNavBar />
+      <SideNavBar @collapse-change="sidebarCollapsed = $event" />
 
-      <main class="flex-1 md:ml-64 px-margin-mobile md:px-margin-desktop py-6 overflow-y-auto">
+      <main 
+        :class="[
+          'flex-1 px-margin-mobile md:px-margin-desktop py-6 overflow-y-auto transition-all duration-300',
+          !sidebarCollapsed ? 'md:ml-64' : 'md:ml-20'
+        ]"
+      >
         <RouterView />
       </main>
     </div>
