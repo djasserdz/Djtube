@@ -1,11 +1,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from src.shared.database import database, create_tables
+from src.shared.minio import create_bucket
 from src.routers import health 
 from src.auth.routes.email import router as EmailRouter 
 from src.auth.routes import auth as AuthRouter
 from src.auth.routes import user as UserRouter
-from src.auth.models import user, password, email  # Import models to register them with Base
+from src.auth.models import user, password, email
+from src.channel.models import channel  # Import models to register them with Base
 import os
 
 app = FastAPI(
@@ -35,6 +37,7 @@ async def startup():
     await database.connect()
     await create_tables()
     print("Database tables created successfully")
+    await create_bucket("channels")
 
 
 @app.on_event("shutdown")

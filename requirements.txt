@@ -41,3 +41,7 @@ redis==5.0.1
 
 # Email
 aiosmtplib==3.0.1
+
+
+boto3
+python-multipart
