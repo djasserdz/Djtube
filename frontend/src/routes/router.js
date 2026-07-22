@@ -4,6 +4,8 @@ import { createRouter, createWebHistory } from "vue-router";
 import Home from "../pages/Home.vue";
 import Login from "../pages/Login.vue";
 import Register from "../pages/Register.vue"
+import Test from "../pages/test.vue";
+import Profile from "../pages/Profile.vue";
 
 const routes = [
   {
@@ -25,6 +27,16 @@ const routes = [
     name: "login",
     component: Login,
   },
+  {
+    path:"/test",
+    name : "test",
+    component : Test
+  },
+  {
+    path :"/profile",
+    name : "profile",
+    component : Profile
+  }
 ];
 
 export const router = createRouter({

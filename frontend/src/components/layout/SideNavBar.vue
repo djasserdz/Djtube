@@ -19,17 +19,11 @@ const primaryLinks = [
     to :"/register"
   },
   {
-    key: "trending",
-    label: "Trending",
-    icon: "trending_up",
-    to: "/trending",
-  },
-  {
-    key: "library",
-    label: "Library",
-    icon: "video_library",
-    to: "/library",
-  },
+    key :"test",
+    label:"Test",
+    icon : "lock",
+    to :"/test"
+  }
 ];
 </script>
 

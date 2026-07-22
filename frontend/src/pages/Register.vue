@@ -1,25 +1,48 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import IconInput from '../components/form/IconInput.vue'
 import OrDivider from '../components/form/OrDivider.vue'
 import SocialLoginButtons from '../components/form/SocialLoginButtons.vue'
 import AppFooter from '../components/layout/AppFooter.vue'
+import { useAuthStore } from '../stores/AuthStore.js'
+
+const router = useRouter()
+const AuthStore = useAuthStore()
 
 const fullName = ref('')
 const email = ref('')
 const password = ref('')
-const confirmPassword = ref('')
 const agreedToTerms = ref(false)
 
-const passwordsMatch = computed(() => {
-  if (!password.value || !confirmPassword.value) return null
-  return password.value === confirmPassword.value
-})
+const isSubmitting = ref(false)
+const errorMessage = ref('')
 
-const confirmBorderClass = computed(() => {
-  if (passwordsMatch.value === null) return ''
-  return passwordsMatch.value ? 'border-primary' : 'border-error'
-})
+const isNameValid = computed(() =>
+  fullName.value.trim().length >= 3
+);
+
+const isEmailValid = computed(() =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)
+);
+
+const passwordValidation = computed(() => ({
+  length: password.value.length >= 8,
+  letter: /[a-zA-Z]/.test(password.value),
+  number: /\d/.test(password.value),
+  mixedCase: /(?=.*[a-z])(?=.*[A-Z])/.test(password.value),
+}));
+
+const isPasswordValid = computed(() =>
+  Object.values(passwordValidation.value).every(Boolean)
+);
+
+const isFormValid = computed(() =>
+  isNameValid.value &&
+  isEmailValid.value &&
+  isPasswordValid.value &&
+  agreedToTerms.value
+);
 
 const perks = [
   { icon: 'movie', title: 'Cinema Quality', description: 'Upload up to 8K HDR content seamlessly.' },
@@ -39,8 +62,54 @@ const footerLinks = [
   'Policy & Safety'
 ]
 
-function handleSubmit() {
-  // Wire this up to your registration API.
+async function handleSubmit() {
+  errorMessage.value = '';
+
+  if (!isNameValid.value) {
+    errorMessage.value = 'Please enter your full name (at least 3 characters).';
+    return;
+  }
+
+  if (!isEmailValid.value) {
+    errorMessage.value = 'Please enter a valid email address.';
+    return;
+  }
+
+  if (!isPasswordValid.value) {
+    errorMessage.value = 'Please meet all password requirements.';
+    return;
+  }
+
+  if (!agreedToTerms.value) {
+    errorMessage.value = 'You must agree to the Terms of Service and Privacy Policy to continue.';
+    return;
+  }
+
+  isSubmitting.value = true;
+
+  try {
+    const data = await AuthStore.register({
+      username: fullName.value,
+      email: email.value,
+      password: password.value,
+    });
+
+    console.log("Registration successful:", data);
+
+    fullName.value = "";
+    email.value = "";
+    password.value = "";
+    agreedToTerms.value = false;
+
+    router.push("/login");
+
+  } catch (e) {
+    errorMessage.value =
+      e.response?.data?.message || e.message || 'Registration failed. Please try again.';
+    console.error("Registration failed:", e.response?.data || e.message);
+  } finally {
+    isSubmitting.value = false;
+  }
 }
 
 function handleSocialSignup(provider) {
@@ -101,54 +170,70 @@ function handleSocialSignup(provider) {
           </div>
 
           <form class="space-y-5" @submit.prevent="handleSubmit">
-            <IconInput
-              id="full_name"
-              v-model="fullName"
-              label="Full Name"
-              icon="person"
-              placeholder="Enter your full name"
-              uppercase-label
-            />
+            <div
+              v-if="errorMessage"
+              class="text-red-500 text-sm bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3"
+              role="alert"
+            >
+              {{ errorMessage }}
+            </div>
 
-            <IconInput
-              id="email"
-              v-model="email"
-              label="Email Address"
-              icon="mail"
-              type="email"
-              placeholder="name@company.com"
-              uppercase-label
-            />
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
               <IconInput
-                id="password"
-                v-model="password"
-                label="Password"
-                icon="lock"
-                type="password"
-                placeholder="••••••••"
+                id="full_name"
+                v-model="fullName"
+                label="Full Name"
+                icon="person"
+                placeholder="Enter your full name"
                 uppercase-label
               />
-              <div class="space-y-2">
-                <label
-                  for="confirm_password"
-                  class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider ml-1"
-                  >Confirm Password</label
-                >
-                <div class="relative group">
-                  <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-on-surface-variant">
-                    <span class="material-symbols-outlined text-[20px]">verified_user</span>
-                  </div>
-                  <input
-                    id="confirm_password"
-                    v-model="confirmPassword"
-                    type="password"
-                    placeholder="••••••••"
-                    class="w-full bg-surface-container-high border rounded-lg py-3.5 pl-11 pr-4 focus:outline-none focus:ring-1 focus:ring-primary/30 transition-all placeholder:text-on-surface-variant/50"
-                    :class="confirmBorderClass || 'border-outline-variant focus:border-primary'"
-                  />
-                </div>
+              <ul class="mt-2 text-sm">
+                <li :class="isNameValid ? 'text-green-500' : 'text-red-500'">
+                  ✔ At least 3 characters
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <IconInput
+                id="email"
+                v-model="email"
+                label="Email Address"
+                icon="mail"
+                type="email"
+                placeholder="name@company.com"
+                uppercase-label
+              />
+              <p v-if="email && !isEmailValid" class="text-red-500 text-sm mt-1">
+                Please enter a valid email address.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <IconInput
+                  id="password"
+                  v-model="password"
+                  label="Password"
+                  icon="lock"
+                  type="password"
+                  placeholder="••••••••"
+                  uppercase-label
+                />
+                <ul class="mt-2 text-sm">
+                  <li :class="passwordValidation.length ? 'text-green-500' : 'text-red-500'">
+                    ✔ At least 8 characters
+                  </li>
+                  <li :class="passwordValidation.letter ? 'text-green-500' : 'text-red-500'">
+                    ✔ Contains a letter
+                  </li>
+                  <li :class="passwordValidation.number ? 'text-green-500' : 'text-red-500'">
+                    ✔ Contains a number
+                  </li>
+                  <li :class="passwordValidation.mixedCase ? 'text-green-500' : 'text-red-500'">
+                    ✔ Contains uppercase and lowercase letters
+                  </li>
+                </ul>
               </div>
             </div>
 
@@ -170,10 +255,11 @@ function handleSocialSignup(provider) {
 
             <button
               type="submit"
-              class="w-full bg-primary text-on-primary font-bold py-4 rounded-lg hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2 mt-4 shadow-lg shadow-primary/20"
+              :disabled="!isFormValid || isSubmitting"
+              class="w-full bg-primary text-on-primary font-bold py-4 rounded-lg hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-2 mt-4 shadow-lg shadow-primary/20 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:scale-100"
             >
-              <span>Create Creator Account</span>
-              <span class="material-symbols-outlined">arrow_forward</span>
+              <span>{{ isSubmitting ? 'Creating account…' : 'Create Creator Account' }}</span>
+              <span v-if="!isSubmitting" class="material-symbols-outlined">arrow_forward</span>
             </button>
 
             <OrDivider label="Or sign up with" />

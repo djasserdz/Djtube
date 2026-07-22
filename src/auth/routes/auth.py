@@ -27,11 +27,11 @@ async def register(user_data: UserRegister, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSession = Depends(get_db)):
+async def login(form_data: UserLogin , db: AsyncSession = Depends(get_db)):
     """
     Login user and return access token.
     """
-    login_data = UserLogin(email=form_data.username, password=form_data.password)
+    login_data = UserLogin(email=form_data.email, password=form_data.password)
     token_data = await auth_service.login_user(login_data, db)
     return token_data
 
@@ -52,3 +52,7 @@ async def verify_token_endpoint(token: str):
     """
     token_data = auth_service.verify_token(token)
     return TokenVerifyResponse(**token_data)
+
+@router.post("/logout", status_code=status.HTTP_200_OK )
+async def logout(token : str = Depends(oauth2_scheme)):
+    return {"message": "Logged out successfully"}

@@ -1,16 +1,49 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import IconInput from '../components/form/IconInput.vue'
 import OrDivider from '../components/form/OrDivider.vue'
 import SocialLoginButtons from '../components/form/SocialLoginButtons.vue'
 import AppFooter from '../components/layout/AppFooter.vue'
+import { useAuthStore } from '../stores/AuthStore.js'
 
-const identity = ref('')
+const router = useRouter()
+const AuthStore = useAuthStore()
+
+const email = ref('')
 const password = ref('')
 const rememberMe = ref(false)
+const errorMessage = ref('')
+const isSubmitting = ref(false)
 
-function handleSubmit() {
-  // Wire this up to your auth API.
+async function handleSubmit() {
+  errorMessage.value = '';
+
+  if (!email.value || !password.value) {
+    errorMessage.value = 'Please enter your email and password.';
+    return;
+  }
+
+  isSubmitting.value = true;
+
+  try {
+    const data = await AuthStore.login({
+      email: email.value,
+      password: password.value,
+      rememberMe: rememberMe.value,
+    });
+
+    console.log("login successfully", data);
+
+    router.push("/");
+
+  } catch (e) {
+    errorMessage.value =
+      e.response?.data?.message || e.message || 'Invalid email or password.';
+    console.log(e);
+  } finally {
+    isSubmitting.value = false;
+  }
 }
 
 function handleSocialLogin(provider) {
@@ -39,14 +72,22 @@ function handleSocialLogin(provider) {
         <div class="text-center space-y-2">
           <h1 class="font-headline-lg text-headline-lg font-extrabold text-primary tracking-tight">Djtube</h1>
           <p class="font-body-sm text-body-sm text-on-surface-variant">Elevate your creative journey</p>
+          <div
+              v-if="errorMessage"
+              class="text-red-500 text-sm bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3"
+              role="alert"
+            >
+              {{ errorMessage }}
+            </div>
         </div>
 
         <form class="flex flex-col gap-5" @submit.prevent="handleSubmit">
           <IconInput
             id="identity"
-            v-model="identity"
-            label="Email or Username"
+            v-model="email"
+            label="Email"
             icon="alternate_email"
+            type="email"
             placeholder="Enter your credentials"
           />
 
@@ -71,9 +112,10 @@ function handleSocialLogin(provider) {
 
           <button
             type="submit"
-            class="w-full bg-primary-container text-on-primary-container font-headline-md text-headline-md py-3.5 rounded-lg hover:brightness-110 active:scale-[0.98] transition-all shadow-lg shadow-primary-container/20 mt-2"
+            :disabled="isSubmitting"
+            class="w-full bg-primary-container text-on-primary-container font-headline-md text-headline-md py-3.5 rounded-lg hover:brightness-110 active:scale-[0.98] transition-all shadow-lg shadow-primary-container/20 mt-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:brightness-100 disabled:active:scale-100"
           >
-            Sign In
+            {{ isSubmitting ? 'Signing in…' : 'Sign In' }}
           </button>
         </form>
 
