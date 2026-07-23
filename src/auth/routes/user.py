@@ -1,18 +1,15 @@
 from fastapi import APIRouter, Depends, status, HTTPException
-from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.shared.database import get_db
 from src.auth.services.user import user_service
 from src.auth.services.auth import auth_service
 from src.auth.schemas.user import UserCreate, UserUpdate, UserRead
+from src.auth.utils import get_current_user_id
 from pydantic import BaseModel
 from typing import Optional
 import uuid
 
 router = APIRouter()
-
-# OAuth2 scheme for token authentication
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 
 class PasswordChange(BaseModel):
@@ -51,14 +48,14 @@ async def create_user(user_data: UserCreate, db: AsyncSession = Depends(get_db))
 async def update_user(
     user_id: uuid.UUID, 
     user_data: UserUpdate, 
-    token: str = Depends(oauth2_scheme),
+    current_user_id: uuid.UUID = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Update a user's information.
     """
     # Verify that the user is updating their own account or is an admin
-    current_user = await auth_service.get_current_user(token, db)
+    current_user = await auth_service.get_current_user(current_user_id, db)
     
     # Only allow users to update their own account unless they're admin
     if current_user.user_id != user_id and current_user.role != 1:
@@ -74,14 +71,14 @@ async def update_user(
 @router.delete("/{user_id}", response_model=UserRead)
 async def delete_user(
     user_id: uuid.UUID, 
-    token: str = Depends(oauth2_scheme),
+    current_user_id: uuid.UUID = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Delete a user (soft delete).
     """
     # Verify that the user is deleting their own account or is an admin
-    current_user = await auth_service.get_current_user(token, db)
+    current_user = await auth_service.get_current_user(current_user_id, db)
     
     # Only allow users to delete their own account unless they're admin
     if current_user.user_id != user_id and current_user.role != 1:
@@ -98,14 +95,14 @@ async def delete_user(
 async def change_password(
     user_id: uuid.UUID, 
     password_data: PasswordChange, 
-    token: str = Depends(oauth2_scheme),
+    current_user_id: uuid.UUID = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Change user password.
     """
     # Verify that the user is changing their own password or is an admin
-    current_user = await auth_service.get_current_user(token, db)
+    current_user = await auth_service.get_current_user(current_user_id, db)
     
     # Only allow users to change their own password unless they're admin
     if current_user.user_id != user_id and current_user.role != 1:
@@ -121,14 +118,14 @@ async def change_password(
 @router.post("/{user_id}/deactivate", response_model=UserRead)
 async def deactivate_user(
     user_id: uuid.UUID, 
-    token: str = Depends(oauth2_scheme),
+    current_user_id: uuid.UUID = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Deactivate a user account.
     """
     # Only admins can deactivate users
-    current_user = await auth_service.get_current_user(token, db)
+    current_user = await auth_service.get_current_user(current_user_id, db)
     
     if current_user.role != 1:
         raise HTTPException(

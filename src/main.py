@@ -6,6 +6,7 @@ from src.routers import health
 from src.auth.routes.email import router as EmailRouter 
 from src.auth.routes import auth as AuthRouter
 from src.auth.routes import user as UserRouter
+from src.channel.routes.channel import router as ChannelRouter
 from src.auth.models import user, password, email
 from src.channel.models import channel  # Import models to register them with Base
 import os
@@ -30,6 +31,7 @@ app.include_router(health.router, prefix="/api/v1", tags=["health"])
 app.include_router(EmailRouter, prefix="/api/v1", tags=["email"])
 app.include_router(AuthRouter.router, prefix="/api/v1/auth", tags=["auth"])
 app.include_router(UserRouter.router, prefix="/api/v1/users", tags=["users"])
+app.include_router(ChannelRouter,prefix='/api/v1')
 
 
 @app.on_event("startup")
@@ -37,7 +39,7 @@ async def startup():
     await database.connect()
     await create_tables()
     print("Database tables created successfully")
-    await create_bucket("channels")
+    create_bucket("channels")
 
 
 @app.on_event("shutdown")

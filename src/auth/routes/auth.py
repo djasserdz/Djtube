@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, status
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
+import uuid
+
 from src.shared.database import get_db
 from src.auth.services.auth import auth_service
 from src.auth.schemas.auth import (
@@ -10,11 +12,9 @@ from src.auth.schemas.auth import (
     TokenResponse, 
     TokenVerifyResponse
 )
+from src.auth.utils import get_current_user_id
 
 router = APIRouter()
-
-# OAuth2 scheme for token authentication
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
@@ -37,11 +37,14 @@ async def login(form_data: UserLogin , db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/me", response_model=UserResponse)
-async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(get_db)):
+async def get_current_user(
+    user_id: uuid.UUID = Depends(get_current_user_id), 
+    db: AsyncSession = Depends(get_db)
+):
     """
     Get current authenticated user.
     """
-    user = await auth_service.get_current_user(token, db)
+    user = await auth_service.get_current_user(user_id, db)
     return user
 
 
@@ -54,5 +57,5 @@ async def verify_token_endpoint(token: str):
     return TokenVerifyResponse(**token_data)
 
 @router.post("/logout", status_code=status.HTTP_200_OK )
-async def logout(token : str = Depends(oauth2_scheme)):
+async def logout(user_id: uuid.UUID = Depends(get_current_user_id)):
     return {"message": "Logged out successfully"}

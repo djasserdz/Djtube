@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, status,Query
-from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
+import uuid
 
 from src.shared.database import get_db
 from src.auth.services.auth import auth_service
 from src.auth.services.user import UserService
 from src.auth.services.email import email_service
+from src.auth.utils import get_current_user_id
 
 from src.auth.schemas.email import (
     EmailVerificationRequest,
@@ -14,24 +15,20 @@ from src.auth.schemas.email import (
 
 router = APIRouter(prefix="/email")
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
-
 
 @router.post(
     "/send-verification",
     status_code=status.HTTP_200_OK,
 )
 async def send_verification_email(
-    token: str = Depends(oauth2_scheme),
+    user_id: uuid.UUID = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db),
 ):
     """
     Send a verification email to the currently authenticated user.
     """
-    current_user = await auth_service.get_current_user(token, db)
-
     message = await email_service.send_verification_email(
-        current_user.user_id,
+        user_id,
         db,
     )
 

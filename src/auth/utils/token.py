@@ -2,6 +2,9 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, Optional
 from jose import JWTError, jwt
 import os
+import uuid
+from fastapi import Depends, HTTPException
+from fastapi.security import OAuth2PasswordBearer
 
 
 # JWT Configuration
@@ -77,3 +80,17 @@ def get_user_from_token(token: str) -> Optional[Dict[str, Any]]:
             "exp": payload.get("exp")
         }
     return None
+
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+
+
+async def get_current_user_id(
+    token: str = Depends(oauth2_scheme),
+) -> uuid.UUID:
+    payload = decode_access_token(token)
+
+    if not payload or "sub" not in payload:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+    return uuid.UUID(payload["sub"])

@@ -5,6 +5,8 @@ from src.auth.utils.token import (
     verify_token, 
     create_refresh_token, 
     get_user_from_token,
+    get_current_user_id,
+    oauth2_scheme,
     ACCESS_TOKEN_EXPIRE_MINUTES
 )
 from src.auth.utils.validate import validate_email_address
@@ -18,6 +20,8 @@ __all__ = [
     "verify_token",
     "create_refresh_token",
     "get_user_from_token",
+    "get_current_user_id",
+    "oauth2_scheme",
     "validate_email_address",
     "ACCESS_TOKEN_EXPIRE_MINUTES"
 ]

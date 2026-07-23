@@ -1,5 +1,6 @@
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+import uuid
 from src.auth.utils import (
     hash_password, 
     verify_password, 
@@ -106,22 +107,12 @@ class AuthService:
         }
     
     @staticmethod
-    async def get_current_user(token: str, db: AsyncSession) -> User:
+    async def get_current_user(user_id: uuid.UUID, db: AsyncSession) -> User:
         """
-        Get current authenticated user from token.
+        Get current authenticated user from user_id.
         """
-        # Verify token and get user info
-        user_info = get_user_from_token(token)
-        
-        if not user_info:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid or expired token",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-        
         # Get user from database
-        user = await UserRepository.get_by_id(db, user_info["user_id"])
+        user = await UserRepository.get_by_id(db, user_id)
         
         if not user:
             raise HTTPException(
