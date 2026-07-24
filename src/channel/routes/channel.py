@@ -3,32 +3,68 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.shared.minio import upload_to_minio,stream_from_minio
 from src.shared.database import get_db
 from src.channel.services.channel import ChannelService
-from src.channel.schemas.channel import ChannelCreate,ChannelResponse
+from src.channel.schemas.channel import ChannelCreate,ChannelUpdate,ChannelResponse
 from src.auth.utils import get_current_user_id
 import uuid
 from typing import Optional
+from datetime import datetime, UTC
 
 router = APIRouter(prefix="/channel",tags=["channel"])
 
 
 
+@router.get('/my-channel', response_model=ChannelResponse)
+async def get_my_channel(
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db : AsyncSession = Depends(get_db)
+):
+    channel = await ChannelService.get_by_user(db, user_id)
+    if not channel:
+        raise HTTPException(status_code=404, detail="You don't have a channel yet")
+    return channel
+
+
 @router.post('/upload')
-async def upload(file : UploadFile = File(...)):
-    result =  upload_to_minio(file,"channels")
+async def upload(file : UploadFile = File(...), user_id: uuid.UUID = Depends(get_current_user_id)):
+    result =  upload_to_minio(file,"channels", user_id)
     if result:
-        return {"message" :"Uploaded !","file name": file.filename}
+        return {"message" :"Uploaded !","file name": file.filename, "object_name": result, "upload_date": datetime.now(UTC).strftime("%Y-%m-%d")}
     raise HTTPException(status_code=500,detail="upload failed")
 @router.get('/{channel_id}',response_model=ChannelResponse)
-async def getByid(
+async def get_by_id(
     channel_id : uuid.UUID,
     db : AsyncSession = Depends(get_db)
 ):
     channel = await ChannelService.get_by_id(db,channel_id)
+    if not channel:
+        raise HTTPException(status_code=404, detail="Channel not found")
+    return channel
+
+@router.get('/handle/{handle}',response_model=ChannelResponse)
+async def get_by_handle(
+    handle : str,
+    db : AsyncSession = Depends(get_db)
+):
+    channel = await ChannelService.get_by_name(db,handle)
+    if not channel:
+        raise HTTPException(status_code=404, detail="Channel not found")
+    return channel
+
+@router.get('/user/{user_id}',response_model=ChannelResponse)
+async def get_by_user(
+    user_id : uuid.UUID,
+    db : AsyncSession = Depends(get_db)
+):
+    channel = await ChannelService.get_by_user(db,user_id)
+    if not channel:
+        raise HTTPException(status_code=404, detail="Channel not found")
     return channel
 
 
 
-@router.post("/")
+
+
+@router.post("/", response_model=ChannelResponse)
 async def create(
     display_name: str = Form(...),
     handle: str = Form(...),
@@ -37,7 +73,7 @@ async def create(
     avatar: UploadFile = File(None),
     user_id: uuid.UUID = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db),
-):  
+):
 
     channel = ChannelCreate(
         display_name=display_name,
@@ -48,6 +84,33 @@ async def create(
 
     return created_channel
 
+@router.put('/{channel_id}', response_model=ChannelResponse)
+async def update(
+    channel_id: uuid.UUID,
+    display_name: str | None = Form(None),
+    handle: str | None = Form(None),
+    description: str | None = Form(None),
+    avatar_url: str | None = Form(None),
+    banner_url: str | None = Form(None),
+    banner: UploadFile = File(None),
+    avatar: UploadFile = File(None),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    channel_update = ChannelUpdate(
+        display_name=display_name,
+        handle=handle,
+        description=description,
+        avatar_url=avatar_url,
+        banner_url=banner_url
+    )
+
+    updated_channel = await ChannelService.update(
+        db, channel_id, user_id, channel_update, banner, avatar
+    )
+
+    return updated_channel
+
 @router.delete('/{channel_id}')
 async def delete(
     channel_id : uuid.UUID,
@@ -57,9 +120,13 @@ async def delete(
     result = await ChannelService.delete(session, channel_id, user_id)
     return result
 
-@router.get("/file/{bucket}/{file}")
-async def get_file(bucket : str , file : str):
-    return stream_from_minio(bucket,file)
+@router.get("/file/{file_path:path}")
+async def get_file(file_path : str):
+    # Extract bucket from the file path (first segment)
+    # Format: channels/user_id/date/filename
+    path_parts = file_path.split('/', 1)
+    bucket = path_parts[0] if len(path_parts) > 0 else 'channels'
+    return stream_from_minio(bucket, file_path)
     
 
 

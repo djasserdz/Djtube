@@ -12,6 +12,7 @@ class ChannelCreate(BaseModel):
 
 class ChannelUpdate(BaseModel):
     display_name: str | None = Field(default=None, min_length=3, max_length=100)
+    handle: str | None = Field(default=None, min_length=3, max_length=30)
     description: str | None = Field(default=None, max_length=1000)
     avatar_url: str | None = None
     banner_url: str | None = None
