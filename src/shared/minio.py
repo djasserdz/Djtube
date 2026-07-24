@@ -27,19 +27,13 @@ def upload_to_minio(file, bucket_name, user_id=None):
         if not file:
             return None
 
-        # Ensure bucket exists
-        create_bucket(bucket_name)
-
         extension = os.path.splitext(file.filename)[1] if hasattr(file, 'filename') and file.filename else ''
         file_uuid = str(uuid.uuid4())
         
-        # Create user-specific path with date
         if user_id:
-            # Format: channels/{user_id}/{YYYY-MM-DD}/{uuid}.{extension}
             current_date = datetime.now(UTC).strftime("%Y-%m-%d")
-            object_name = f"{bucket_name}/{user_id}/{current_date}/{file_uuid}{extension}"
+            object_name = f"{user_id}/{current_date}/{file_uuid}{extension}"
         else:
-            # Fallback for files without user_id (legacy support)
             object_name = f"{file_uuid}{extension}"
 
         file.file.seek(0)
@@ -67,21 +61,14 @@ def upload_to_minio(file, bucket_name, user_id=None):
 
 def stream_from_minio(bucket_name: str, object_name: str):
     try:
-        # Handle both old format (filename only) and new format (channels/user_id/date/filename)
-        # If object_name starts with bucket_name, extract the actual key
-        if object_name.startswith(f"{bucket_name}/"):
-            key = object_name
-        else:
-            key = f"{bucket_name}/{object_name}"
-
         response = s3.get_object(
             Bucket=bucket_name,
-            Key=key
+            Key=object_name
         )
 
         return StreamingResponse(
             response["Body"],
-            media_type=response["ContentType"]
+            media_type=response.get("ContentType", "image/jpeg")
         )
 
     except ClientError as e:

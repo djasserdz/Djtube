@@ -8,6 +8,10 @@ const AuthStore = useAuthStore()
 const isCollapsed = ref(false)
 
 const isAuthenticated = computed(() => !!AuthStore.token && !!AuthStore.user)
+const isEmailVerified = computed(() => {
+  // Check if email_verified_at is not null (using the correct field name from backend)
+  return !!AuthStore.user?.email_verified_at
+})
 
 const guestLinks = [
   {
@@ -30,6 +34,27 @@ const guestLinks = [
   }
 ]
 
+const unverifiedLinks = [
+  {
+    key: "home",
+    label: "Home",
+    icon: "home",
+    to: "/home",
+  },
+  {
+    key: "verify-email",
+    label: "Verify Email",
+    icon: "verified",
+    to: "/verify-email"
+  },
+  {
+    key: "logout",
+    label: "Logout",
+    icon: "logout",
+    action: "logout"
+  }
+]
+
 const authLinks = [
   {
     key: "home",
@@ -44,6 +69,12 @@ const authLinks = [
     to: "/profile",
   },
   {
+    key: "channel",
+    label: "My Channel",
+    icon: "business",
+    to: "/channel-management",
+  },
+  {
     key: "library",
     label: "Library",
     icon: "video_library",
@@ -51,7 +82,15 @@ const authLinks = [
   }
 ]
 
-const primaryLinks = computed(() => isAuthenticated.value ? authLinks : guestLinks)
+const primaryLinks = computed(() => {
+  if (!isAuthenticated.value) {
+    return guestLinks
+  }
+  if (!isEmailVerified.value) {
+    return unverifiedLinks
+  }
+  return authLinks
+})
 
 const utilityLinks = [
   {
@@ -79,6 +118,10 @@ function toggleCollapse() {
   isCollapsed.value = !isCollapsed.value
   emit('collapse-change', isCollapsed.value)
 }
+
+function handleLogout() {
+  AuthStore.logout()
+}
 </script>
 
 <template>
@@ -101,7 +144,7 @@ function toggleCollapse() {
 
     <nav class="flex-1 px-3 space-y-1">
       <RouterLink
-        v-for="item in primaryLinks"
+        v-for="item in primaryLinks.filter(i => !i.action)"
         :key="item.key"
         :to="item.to"
         class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all duration-200"
@@ -111,6 +154,18 @@ function toggleCollapse() {
         </span>
         <span v-if="!isCollapsed">{{ item.label }}</span>
       </RouterLink>
+      
+      <button
+        v-for="item in primaryLinks.filter(i => i.action)"
+        :key="item.key"
+        @click="handleLogout"
+        class="flex items-center gap-4 px-4 py-3 rounded-lg transition-all duration-200 w-full hover:bg-surface-container-high cursor-pointer"
+      >
+        <span class="material-symbols-outlined">
+          {{ item.icon }}
+        </span>
+        <span v-if="!isCollapsed">{{ item.label }}</span>
+      </button>
     </nav>
 
     <footer class="px-3 pb-4 space-y-1">

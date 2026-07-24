@@ -11,7 +11,17 @@ from datetime import datetime, UTC
 
 router = APIRouter(prefix="/channel",tags=["channel"])
 
-
+# Specific routes must come before parameterized routes in FastAPI
+@router.get("/search", response_model=list[ChannelResponse])
+async def search_channels(
+    query: str,
+    skip: int = 0,
+    limit: int = 20,
+    db: AsyncSession = Depends(get_db)
+):
+    """Search channels by handle or display name"""
+    result = await ChannelService.search_channels(db, query, skip, limit)
+    return result
 
 @router.get('/my-channel', response_model=ChannelResponse)
 async def get_my_channel(
@@ -23,22 +33,12 @@ async def get_my_channel(
         raise HTTPException(status_code=404, detail="You don't have a channel yet")
     return channel
 
-
 @router.post('/upload')
 async def upload(file : UploadFile = File(...), user_id: uuid.UUID = Depends(get_current_user_id)):
     result =  upload_to_minio(file,"channels", user_id)
     if result:
         return {"message" :"Uploaded !","file name": file.filename, "object_name": result, "upload_date": datetime.now(UTC).strftime("%Y-%m-%d")}
     raise HTTPException(status_code=500,detail="upload failed")
-@router.get('/{channel_id}',response_model=ChannelResponse)
-async def get_by_id(
-    channel_id : uuid.UUID,
-    db : AsyncSession = Depends(get_db)
-):
-    channel = await ChannelService.get_by_id(db,channel_id)
-    if not channel:
-        raise HTTPException(status_code=404, detail="Channel not found")
-    return channel
 
 @router.get('/handle/{handle}',response_model=ChannelResponse)
 async def get_by_handle(
@@ -56,6 +56,16 @@ async def get_by_user(
     db : AsyncSession = Depends(get_db)
 ):
     channel = await ChannelService.get_by_user(db,user_id)
+    if not channel:
+        raise HTTPException(status_code=404, detail="Channel not found")
+    return channel
+
+@router.get('/{channel_id}',response_model=ChannelResponse)
+async def get_by_id(
+    channel_id : uuid.UUID,
+    db : AsyncSession = Depends(get_db)
+):
+    channel = await ChannelService.get_by_id(db,channel_id)
     if not channel:
         raise HTTPException(status_code=404, detail="Channel not found")
     return channel
@@ -120,13 +130,12 @@ async def delete(
     result = await ChannelService.delete(session, channel_id, user_id)
     return result
 
-@router.get("/file/{file_path:path}")
-async def get_file(file_path : str):
-    # Extract bucket from the file path (first segment)
-    # Format: channels/user_id/date/filename
-    path_parts = file_path.split('/', 1)
-    bucket = path_parts[0] if len(path_parts) > 0 else 'channels'
-    return stream_from_minio(bucket, file_path)
+@router.get("/file/{bucket}/{file_path:path}")
+async def get_file(bucket : str,file_path : str):
+    # For the new structure, file_path will be the full path after bucket
+    # The MinIO key should be bucket/file_path
+    full_key = f"{bucket}/{file_path}"
+    return stream_from_minio(bucket, full_key)
     
 
 

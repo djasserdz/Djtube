@@ -15,7 +15,9 @@ const isSubmitting = ref(false)
 const verificationStatus = ref('idle') // idle, verifying, success, error
 const errorMessage = ref('')
 const verificationUrl = ref('') // For testing
+const isCheckingStatus = ref(true) // Track if automatic status check is active
 let intervalId = null
+let statusCheckInterval = null
 
 const timerLabel = computed(() => {
   const minutes = Math.floor(timeLeft.value / 60)
@@ -30,7 +32,14 @@ const isValidEmail = computed(() => {
 
 const canResend = computed(() => timeLeft.value <= 0 && isValidEmail.value)
 
-onMounted(() => {
+onMounted(async () => {
+  // Check if user is already verified
+  if (authstore.user?.email_verified_at) {
+    // User is already verified, redirect to home
+    router.push('/home')
+    return
+  }
+
   // Pre-fill email from auth store if user is logged in
   if (authstore.user?.email) {
     email.value = authstore.user.email
@@ -42,10 +51,26 @@ onMounted(() => {
     verificationStatus.value = 'error'
     errorMessage.value = 'Verification failed. Please try again.'
   }
+
+  // Refresh user data to get latest verification status
+  try {
+    await authstore.fetchUser()
+    // Check again after refresh
+    if (authstore.user?.email_verified_at) {
+      router.push('/home')
+      return
+    }
+  } catch (error) {
+    console.error('Failed to refresh user data:', error)
+  }
+
+  // Start periodic status check
+  startStatusCheck()
 })
 
 onUnmounted(() => {
   if (intervalId) clearInterval(intervalId)
+  if (statusCheckInterval) clearInterval(statusCheckInterval)
 })
 
 function startTimer() {
@@ -59,6 +84,24 @@ function startTimer() {
       clearInterval(intervalId)
     }
   }, 1000)
+}
+
+function startStatusCheck() {
+  // Check verification status every 5 seconds
+  if (statusCheckInterval) clearInterval(statusCheckInterval)
+  
+  statusCheckInterval = setInterval(async () => {
+    try {
+      await authstore.fetchUser()
+      if (authstore.user?.email_verified_at) {
+        clearInterval(statusCheckInterval)
+        isCheckingStatus.value = false
+        router.push('/home')
+      }
+    } catch (error) {
+      console.error('Failed to check verification status:', error)
+    }
+  }, 5000)
 }
 
 async function handleResend() {
@@ -82,10 +125,12 @@ async function handleResend() {
     isSubmitting.value = false
   }
 }
+
+// Note: Automatic status checking is already running in the background via startStatusCheck()
 </script>
 
 <template>
-  <div class="flex items-center justify-center min-h-screen px-4">
+  <div class="flex items-center justify-center min-h-screen">
     <div
       class="glass-card cinematic-glow rounded-xl p-8 md:p-12 max-w-lg w-full flex flex-col items-center text-center z-10"
     >
@@ -129,8 +174,13 @@ async function handleResend() {
 
         <h2 class="font-headline-lg text-headline-lg mb-4 text-on-surface">Verify your email</h2>
         <p class="font-body-lg text-body-lg text-on-surface-variant mb-8 max-w-sm">
-          Enter your email address below to receive your verification link.
+          Enter your email address below to receive your verification link. This page will automatically check your verification status.
         </p>
+
+        <div v-if="isCheckingStatus" class="flex items-center gap-2 text-sm text-on-surface-variant mb-4">
+          <span class="material-symbols-outlined text-[16px] animate-spin">progress_activity</span>
+          <span>Automatically checking verification status...</span>
+        </div>
 
         <div class="w-full space-y-4">
           <div class="space-y-2 text-left">

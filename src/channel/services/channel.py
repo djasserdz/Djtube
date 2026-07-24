@@ -143,3 +143,16 @@ class ChannelService():
             )
 
         return await ChannelRepository.delete(session, channel)
+
+    @staticmethod
+    async def search_channels(
+        session: AsyncSession,
+        query: str,
+        skip: int = 0,
+        limit: int = 20
+    ) -> list[Channel]:
+        """Search channels by handle or display name"""
+        if not query or len(query.strip()) < 2:
+            return []
+        
+        return await ChannelRepository.search_channels(session, query.strip(), skip, limit)

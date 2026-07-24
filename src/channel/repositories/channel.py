@@ -1,7 +1,7 @@
 from src.shared.repository import BaseRepository
 from src.channel.models.channel import Channel
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, and_
+from sqlalchemy import select, and_, or_ , Sequence
 import uuid
 
 class ChannelRepository(BaseRepository[Channel]):
@@ -62,3 +62,24 @@ class ChannelRepository(BaseRepository[Channel]):
             channel: Channel,
         ) -> Channel:
             return await BaseRepository.delete(session, channel)
+
+    @staticmethod
+    async def search_channels(
+        session: AsyncSession,
+        query: str,
+        skip: int = 0,
+        limit: int = 20
+    ) -> Sequence[Channel]:
+        search_pattern = f"%{query}%"
+        result = await session.execute(
+            select(Channel).where(
+                and_(
+                    Channel.deleted_at.is_(None),
+                    or_(
+                        Channel.handle.ilike(search_pattern),
+                        Channel.display_name.ilike(search_pattern)
+                    )
+                )
+            ).offset(skip).limit(limit)
+        )
+        return result.scalars().all()

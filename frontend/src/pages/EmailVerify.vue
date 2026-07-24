@@ -2,10 +2,12 @@
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEmailStore } from '../stores/EmailStore'
+import { useAuthStore } from '../stores/AuthStore'
 
 const route = useRoute()
 const router = useRouter()
 const emailstore = useEmailStore()
+const authstore = useAuthStore()
 
 onMounted(async () => {
   const token = route.query.token
@@ -19,8 +21,11 @@ onMounted(async () => {
       const response = await emailstore.verifyemail(token)
       console.log('Verification successful:', response)
       
-      // Redirect to profile page after successful verification
-      router.push('/profile')
+      // Refresh user data to get updated verification status
+      await authstore.fetchUser()
+      
+      // Redirect to home page after successful verification
+      router.push('/home')
     } catch (error) {
       console.error('Verification failed:', error)
       console.error('Error details:', error.response?.data || error.message)
