@@ -2,7 +2,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from src.shared.database import database, create_tables
 from src.shared.minio import create_bucket
-from src.routers import health 
 from src.auth.routes.email import router as EmailRouter 
 from src.auth.routes import auth as AuthRouter
 from src.auth.routes import user as UserRouter
@@ -17,7 +16,6 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(","),
@@ -26,8 +24,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routers
-app.include_router(health.router, prefix="/api/v1", tags=["health"])
 app.include_router(EmailRouter, prefix="/api/v1", tags=["email"])
 app.include_router(AuthRouter.router, prefix="/api/v1/auth", tags=["auth"])
 app.include_router(UserRouter.router, prefix="/api/v1/users", tags=["users"])
@@ -50,3 +46,20 @@ async def shutdown():
 @app.get("/")
 async def root():
     return {"message": "Welcome to FastAPI + Vue.js Boilerplate"}
+
+@app.get("/health")
+async def health_check():
+    """Health check endpoint"""
+    try:
+        # Test database connection
+        await database.fetchrow("SELECT 1")
+        return {
+            "status": "healthy",
+            "database": "connected"
+        }
+    except Exception as e:
+        return {
+            "status": "unhealthy",
+            "database": "disconnected",
+            "error": str(e)
+        }
