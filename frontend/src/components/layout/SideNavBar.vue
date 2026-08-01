@@ -75,6 +75,18 @@ const authLinks = [
     to: "/channel-management",
   },
   {
+    key: "channel-stats",
+    label: "Channel Stats",
+    icon: "bar_chart",
+    to: "/channel-stats",
+  },
+  {
+    key: "upload-video",
+    label: "Upload Video",
+    icon: "upload",
+    to: "/upload-video",
+  },
+  {
     key: "library",
     label: "Library",
     icon: "video_library",

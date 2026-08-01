@@ -6,8 +6,12 @@ from src.auth.routes.email import router as EmailRouter
 from src.auth.routes import auth as AuthRouter
 from src.auth.routes import user as UserRouter
 from src.channel.routes.channel import router as ChannelRouter
+from src.video.routes.video import router as VideoRouter
 from src.auth.models import user, password, email
 from src.channel.models import channel  # Import models to register them with Base
+from src.video.models.video import Video  # Import models to register them with Base
+from src.video.models.comments import Comment  # Import models to register them with Base
+from src.video.models.reaction import VideoReaction  # Import models to register them with Base
 import os
 
 app = FastAPI(
@@ -28,6 +32,7 @@ app.include_router(EmailRouter, prefix="/api/v1", tags=["email"])
 app.include_router(AuthRouter.router, prefix="/api/v1/auth", tags=["auth"])
 app.include_router(UserRouter.router, prefix="/api/v1/users", tags=["users"])
 app.include_router(ChannelRouter,prefix='/api/v1')
+app.include_router(VideoRouter,prefix='/api/v1')
 
 
 @app.on_event("startup")
@@ -36,6 +41,7 @@ async def startup():
     await create_tables()
     print("Database tables created successfully")
     create_bucket("channels")
+    create_bucket("videos")
 
 
 @app.on_event("shutdown")

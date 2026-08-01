@@ -19,6 +19,9 @@ class Channel(Base):
     banner_url : Mapped[str | None] = mapped_column(String,nullable=True)
     n_videos : Mapped[int] = mapped_column(Integer,default=0)
     n_subs : Mapped[int] = mapped_column(Integer,default=0)
+    total_views : Mapped[int] = mapped_column(Integer,default=0)
+    total_likes : Mapped[int] = mapped_column(Integer,default=0)
+    total_comments : Mapped[int] = mapped_column(Integer,default=0)
     created_at: Mapped[datetime] = mapped_column(
             DateTime(timezone=True),
             server_default=func.now(),

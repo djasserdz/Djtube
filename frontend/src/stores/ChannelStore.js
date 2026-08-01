@@ -91,6 +91,5 @@ export const useChannelStore = defineStore('channel',() => {
         update_channel,
         delete_channel,
         search_channels,
-        get_files
     }
 })

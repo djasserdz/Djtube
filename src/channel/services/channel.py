@@ -156,3 +156,51 @@ class ChannelService():
             return []
         
         return await ChannelRepository.search_channels(session, query.strip(), skip, limit)
+    
+    @staticmethod
+    async def increment_video_count(
+        session: AsyncSession,
+        channel_id: uuid.UUID
+    ):
+        """Increment the video count for a channel"""
+        channel = await ChannelRepository.get_by_id(session, channel_id)
+        if channel:
+            channel.n_videos += 1
+            await session.commit()
+            await session.refresh(channel)
+    
+    @staticmethod
+    async def increment_views(
+        session: AsyncSession,
+        channel_id: uuid.UUID
+    ):
+        """Increment the total views for a channel"""
+        channel = await ChannelRepository.get_by_id(session, channel_id)
+        if channel:
+            channel.total_views += 1
+            await session.commit()
+            await session.refresh(channel)
+    
+    @staticmethod
+    async def increment_likes(
+        session: AsyncSession,
+        channel_id: uuid.UUID
+    ):
+        """Increment the total likes for a channel"""
+        channel = await ChannelRepository.get_by_id(session, channel_id)
+        if channel:
+            channel.total_likes += 1
+            await session.commit()
+            await session.refresh(channel)
+    
+    @staticmethod
+    async def increment_comments(
+        session: AsyncSession,
+        channel_id: uuid.UUID
+    ):
+        """Increment the total comments for a channel"""
+        channel = await ChannelRepository.get_by_id(session, channel_id)
+        if channel:
+            channel.total_comments += 1
+            await session.commit()
+            await session.refresh(channel)

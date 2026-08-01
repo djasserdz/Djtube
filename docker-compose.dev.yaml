@@ -67,6 +67,7 @@ services:
       MINIO_ENDPOINT: minio:9000
       MINIO_ACCESS_KET: djasserdz2005
       MINIO_SECRET_KEY: djasserdz2005
+      MINIO_EXTERNAL_ENDPOINT: localhost:9000
 
     ports:
       - "8000:8000"
@@ -104,12 +105,19 @@ services:
     environment:
       MINIO_ROOT_USER: djasserdz2005
       MINIO_ROOT_PASSWORD: djasserdz2005
+      MINIO_BROWSER: "on"
+      MINIO_DOMAIN: localhost
+      MINIO_API_CORS_ALLOW_ORIGIN: "*"
+      MINIO_API_CORS_ALLOW_METHODS: "GET,POST,PUT,DELETE,HEAD,OPTIONS"
+      MINIO_API_CORS_ALLOW_HEADERS: "*"
+      MINIO_API_CORS_EXPOSE_HEADERS: "*"
+      MINIO_API_CORS_MAX_AGE: "86400"
     volumes:
       - minio_data:/data
     ports:
       - "9000:9000"
       - "9001:9001"
-    command: server --console-address ":9001" /data
+    command: server --console-address ":9001" /data --address ":9000"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 30s

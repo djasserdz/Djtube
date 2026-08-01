@@ -132,10 +132,7 @@ async def delete(
 
 @router.get("/file/{bucket}/{file_path:path}")
 async def get_file(bucket : str,file_path : str):
-    # For the new structure, file_path will be the full path after bucket
-    # The MinIO key should be bucket/file_path
-    full_key = f"{bucket}/{file_path}"
-    return stream_from_minio(bucket, full_key)
+    return stream_from_minio(bucket, file_path)
     
 
 

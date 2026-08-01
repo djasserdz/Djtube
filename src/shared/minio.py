@@ -2,13 +2,14 @@ import os
 import io
 import boto3
 from botocore.exceptions import ClientError
+from botocore.config import Config
 from fastapi.responses import StreamingResponse
 import uuid
 from datetime import datetime, UTC
 
 MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "minio:9000")
-MINIO_ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY","djasserdz2005")
-MINIO_SECRET_KEY = os.getenv("MINIO_SECRET_KEY","djasserdz2005")
+MINIO_ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY", "djasserdz2005")
+MINIO_SECRET_KEY = os.getenv("MINIO_SECRET_KEY", "djasserdz2005")
 s3 = boto3.client(
     "s3",
     endpoint_url=f"http://{MINIO_ENDPOINT}",
@@ -97,5 +98,61 @@ def delete_from_minio(bucket_name: str, object_name: str):
         return False
     except Exception as e:
         print(f"Error deleting from minio: {e}")
+        return False
+
+def generate_presigned_url(bucket_name: str, object_name: str, expiration: int = 3600):
+    """Generate a presigned URL for uploading a file to MinIO"""
+    try:
+        # Use external endpoint for presigned URLs (accessible from browser)
+        external_endpoint = os.getenv("MINIO_EXTERNAL_ENDPOINT")
+        
+        print(f"Generating presigned URL for bucket: {bucket_name}, object: {object_name}")
+        print(f"Using external endpoint: {external_endpoint}")
+        print(f"Access Key: {MINIO_ACCESS_KEY}")
+        
+        # Create a new S3 client with external endpoint for presigned URLs
+        s3_external = boto3.client(
+            "s3",
+            endpoint_url=f"http://{external_endpoint}",
+            aws_access_key_id=MINIO_ACCESS_KEY,
+            aws_secret_access_key=MINIO_SECRET_KEY,
+            region_name="us-east-1",
+            config=Config(signature_version='s3v4')
+        )
+        
+        url = s3_external.generate_presigned_url(
+            'put_object',
+            Params={
+                'Bucket': bucket_name,
+                'Key': object_name,
+                'ContentType': 'video/mp4'  # Specify content type for presigned URL
+            },
+            ExpiresIn=expiration
+        )
+        
+        print(f"Generated presigned URL: {url}")
+        return url
+    except ClientError as e:
+        print(f"MinIO ClientError: {e}")
+        return None
+    except Exception as e:
+        print(f"Error generating presigned URL: {e}")
+        return None
+
+def verify_object_exists(bucket_name: str, object_name: str):
+    """Verify if an object exists in MinIO"""
+    try:
+        s3.head_object(
+            Bucket=bucket_name,
+            Key=object_name
+        )
+        return True
+    except ClientError as e:
+        if e.response['Error']['Code'] == '404':
+            return False
+        print(f"MinIO ClientError: {e}")
+        return False
+    except Exception as e:
+        print(f"Error verifying object existence: {e}")
         return False
 

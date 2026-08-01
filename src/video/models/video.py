@@ -1,13 +1,12 @@
 import uuid
 from datetime import datetime
+from enum import IntEnum
 
-from sqlalchemy import DateTime, Integer, String, Text, func ,SmallInteger
+from sqlalchemy import DateTime, Integer, String, Text, func, SmallInteger, Boolean
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.shared.database import Base
-
-from enum import IntEnum
 
 
 class VideoStatus(IntEnum):
@@ -44,11 +43,19 @@ class Video(Base):
     )
 
     status: Mapped[int] = mapped_column(
-    SmallInteger,
-    default=VideoStatus.UPLOADING.value,
-    nullable=False,
-    index=True,
-)
+        SmallInteger,
+        default=VideoStatus.UPLOADING.value,
+        nullable=False,
+        index=True,
+    )
+
+    # Whether the video is visible to viewers
+    is_visible: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False,
+        index=True,
+    )
 
     storage_path: Mapped[str] = mapped_column(
         String,

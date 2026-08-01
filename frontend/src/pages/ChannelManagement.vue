@@ -23,8 +23,28 @@
     <!-- Channel Management Content -->
     <div v-else class="space-y-12">
       <header class="mb-10">
-        <h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">Channel Management</h2>
-        <p class="text-on-surface-variant font-body-lg">Customize your channel's public identity and branding assets.</p>
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">Channel Management</h2>
+            <p class="text-on-surface-variant font-body-lg">Customize your channel's public identity and branding assets.</p>
+          </div>
+          <div class="flex gap-3">
+            <router-link 
+              to="/channel-stats" 
+              class="px-6 py-2 bg-secondary-container text-on-secondary-container font-bold rounded-lg hover:opacity-90 transition-all flex items-center gap-2"
+            >
+              <span class="material-symbols-outlined">bar_chart</span>
+              View Stats
+            </router-link>
+            <router-link 
+              to="/upload-video" 
+              class="px-6 py-2 bg-primary text-on-primary font-bold rounded-lg hover:opacity-90 transition-all flex items-center gap-2"
+            >
+              <span class="material-symbols-outlined">upload</span>
+              Upload Video
+            </router-link>
+          </div>
+        </div>
       </header>
 
       <div class="space-y-12">
@@ -208,7 +228,7 @@ const bannerInput = ref(null)
 const avatarInput = ref(null)
 const channel = ref(null)
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
 
 function getMinioUrl(objectName) {
   if (!objectName) return null

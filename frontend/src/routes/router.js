@@ -13,6 +13,8 @@ import { compile } from "vue";
 import ChannelForm from "../pages/ChannelForm.vue";
 import ChannelManagement from "../pages/ChannelManagement.vue";
 import Channel from "../pages/Channel.vue"
+import ChannelStats from "../pages/ChannelStats.vue";
+import VideoForm from "../pages/VideoForm.vue";
 import { useAuthStore } from "../stores/AuthStore";
 
 const routes = [
@@ -89,6 +91,18 @@ const routes = [
     path : "/channel/:id",
     name : "channel-by-id",
     component : Channel
+  },
+  {
+    path : "/channel-stats",
+    name : "channel-stats",
+    component : ChannelStats,
+    meta: { requiresAuth: true, requiresVerifiedEmail: true }
+  },
+  {
+    path : "/upload-video",
+    name : "upload-video",
+    component : VideoForm,
+    meta: { requiresAuth: true, requiresVerifiedEmail: true }
   }
 ];
 
