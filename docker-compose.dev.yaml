@@ -90,7 +90,7 @@ services:
       dockerfile: Dockerfile.dev
     container_name: frontend_dev
     environment:
-      VITE_API_URL: http://localhost:8000/api
+      VITE_API_URL: http://localhost:8000/api/v1
     ports:
       - "5173:5173"
     volumes:
@@ -107,11 +107,6 @@ services:
       MINIO_ROOT_PASSWORD: djasserdz2005
       MINIO_BROWSER: "on"
       MINIO_DOMAIN: localhost
-      MINIO_API_CORS_ALLOW_ORIGIN: "*"
-      MINIO_API_CORS_ALLOW_METHODS: "GET,POST,PUT,DELETE,HEAD,OPTIONS"
-      MINIO_API_CORS_ALLOW_HEADERS: "*"
-      MINIO_API_CORS_EXPOSE_HEADERS: "*"
-      MINIO_API_CORS_MAX_AGE: "86400"
     volumes:
       - minio_data:/data
     ports:

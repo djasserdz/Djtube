@@ -62,7 +62,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function login(cred) {
-    const { data } = await api.post("v1/auth/login", {
+    const { data } = await api.post("auth/login", {
       email: cred.email,
       password: cred.password,
     });
@@ -79,7 +79,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function register(cred) {
-    const { data } = await api.post('v1/auth/register', {
+    const { data } = await api.post('auth/register', {
       email: cred.email,
       username: cred.username,
       password: cred.password,
@@ -97,7 +97,7 @@ export const useAuthStore = defineStore('auth', () => {
       throw new Error('Token expired')
     }
 
-    const { data } = await api.get('v1/auth/me')
+    const { data } = await api.get('auth/me')
     user.value = data
     return data
   }
@@ -105,7 +105,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function logout() {
     clearTokenCheck()
     try {
-      await api.post("v1/auth/logout");
+      await api.post("auth/logout");
     } catch (error) {
       console.error('Logout error:', error)
     } finally {

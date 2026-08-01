@@ -228,7 +228,7 @@ const bannerInput = ref(null)
 const avatarInput = ref(null)
 const channel = ref(null)
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+const API_URL = 'http://localhost:8000/api/v1' // API URL with /v1 prefix
 
 function getMinioUrl(objectName) {
   if (!objectName) return null

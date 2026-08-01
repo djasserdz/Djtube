@@ -5,7 +5,7 @@ import { defineStore } from 'pinia'
 export const useEmailStore = defineStore('email',()=>{
   async function resendVerification(email){
     try{
-       const response = await api.post("v1/email/resend-verification",{
+       const response = await api.post("email/resend-verification",{
          email:email
        })
        return response.data
@@ -16,7 +16,7 @@ export const useEmailStore = defineStore('email',()=>{
   }
   async function verifyemail(token){
     try{
-       const response = await api.get('v1/email/verify',{
+       const response = await api.get('email/verify',{
         token : token
        })
        return response.data

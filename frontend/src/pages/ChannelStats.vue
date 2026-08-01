@@ -1,71 +1,24 @@
 <template>
   <div class="flex flex-col min-h-screen">
-    <!-- TopAppBar -->
-    <header class="bg-surface dark:bg-surface flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop h-16 fixed top-0 z-50">
-      <div class="flex items-center gap-4">
-        <span class="material-symbols-outlined text-on-surface cursor-pointer md:hidden">menu</span>
-        <h1 class="font-display-lg text-display-lg font-extrabold text-primary dark:text-primary tracking-tighter">Djtube</h1>
-      </div>
-      <div class="hidden md:flex items-center bg-surface-container-high rounded-full px-4 py-1.5 w-1/3 border border-outline-variant/30">
-        <span class="material-symbols-outlined text-on-surface-variant mr-2">search</span>
-        <input
-          v-model="searchQuery"
-          class="bg-transparent border-none focus:ring-0 text-body-lg w-full text-on-surface placeholder:text-on-surface-variant/50"
-          placeholder="Search your content"
-          type="text"
-        />
-      </div>
-      <div class="flex items-center gap-4">
-        <span class="material-symbols-outlined text-on-surface cursor-pointer hover:text-primary transition-colors">notifications</span>
-        <div class="w-8 h-8 rounded-full overflow-hidden border border-primary/20">
-          <img class="w-full h-full object-cover" :alt="avatarAlt" :src="avatarSrc" />
-        </div>
-      </div>
-    </header>
-
-    <div class="flex flex-1 pt-16 h-full overflow-hidden">
-      <!-- SideNavBar -->
-      <nav class="hidden md:flex flex-col gap-2 p-4 w-64 bg-surface-container dark:bg-surface-container border-r border-outline-variant fixed h-[calc(100vh-64px)] overflow-y-auto">
-        <div class="mb-6 px-3">
-          <h2 class="font-display-lg text-display-lg text-primary text-xl">Djtube Premium</h2>
-          <p class="font-label-md text-label-md text-on-surface-variant opacity-70">Creator Studio</p>
-        </div>
-
-        <a
-          v-for="item in navItems"
-          :key="item.label"
-          href="#"
-          class="flex items-center gap-3 rounded-lg px-3 py-2 transition-all"
-          :class="item.active
-            ? 'bg-secondary-container text-on-secondary-container border-l-4 border-primary'
-            : 'text-on-surface-variant hover:bg-surface-container-high'"
-          @click.prevent="setActiveNav(item)"
-        >
-          <span class="material-symbols-outlined">{{ item.icon }}</span>
-          <span class="font-label-md text-label-md">{{ item.label }}</span>
-        </a>
-
-        <div class="mt-auto pt-6">
-          <button
-            class="w-full py-3 bg-primary-container text-on-primary-container font-bold rounded-xl flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-all"
-            @click="$emit('go-live')"
-          >
-            <span class="material-symbols-outlined">add_circle</span>
-            Go Live
-          </button>
-        </div>
-      </nav>
-
       <!-- Main Content Canvas -->
-      <main class="flex-1 md:ml-64 bg-background overflow-y-auto custom-scrollbar">
+      <main class="flex-1 bg-background overflow-y-auto custom-scrollbar">
         <div class="p-margin-mobile md:p-margin-desktop max-w-container-max mx-auto">
           <!-- Page Header -->
-          <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
             <div>
               <h2 class="font-headline-lg text-headline-lg mb-1">Channel content</h2>
               <p class="text-on-surface-variant text-body-sm">Manage your uploaded videos and monitor performance.</p>
             </div>
             <div class="flex items-center gap-3">
+              <div class="flex items-center bg-surface-container-high rounded-full px-4 py-2 border border-outline-variant/30">
+                <span class="material-symbols-outlined text-on-surface-variant mr-2">search</span>
+                <input
+                  v-model="searchQuery"
+                  class="bg-transparent border-none focus:ring-0 text-body-lg w-full text-on-surface placeholder:text-on-surface-variant/50"
+                  placeholder="Search your content"
+                  type="text"
+                />
+              </div>
               <router-link 
                 to="/channel-management" 
                 class="px-6 py-2 bg-secondary-container text-on-secondary-container font-bold rounded-lg hover:opacity-90 transition-all flex items-center gap-2"
@@ -73,13 +26,6 @@
                 <span class="material-symbols-outlined">settings</span>
                 Channel Settings
               </router-link>
-              <div
-                class="bg-surface-container-high border border-outline-variant px-4 py-2 rounded-lg flex items-center gap-2 cursor-pointer hover:bg-surface-container-highest transition-colors"
-                @click="$emit('filter')"
-              >
-                <span class="material-symbols-outlined text-sm">filter_list</span>
-                <span class="text-label-md font-label-md">Filter</span>
-              </div>
               <button
                 class="px-6 py-2 bg-primary text-on-primary font-bold rounded-lg hover:opacity-90 transition-all flex items-center gap-2"
                 @click="router.push('/upload-video')"
@@ -105,8 +51,70 @@
             </button>
           </div>
 
+          <!-- Resume Upload Banner -->
+          <div v-if="showResumeUpload" class="mb-6 bg-warning-container p-4 rounded-xl border border-warning/30">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-on-warning-container">upload</span>
+                <div>
+                  <h4 class="font-label-md text-label-md text-on-warning-container font-bold">Resume Upload</h4>
+                  <p class="text-sm text-on-warning-container/80">{{ pendingUploadData?.title }}</p>
+                </div>
+              </div>
+              <button @click="cancelPendingUpload" class="text-sm text-on-warning-container/80 hover:text-on-warning-container">Cancel</button>
+            </div>
+            <div class="mt-3">
+              <input 
+                ref="resumeFileInput" 
+                type="file" 
+                class="hidden" 
+                accept="video/*" 
+                @change="onResumeFileSelect"
+              />
+              <button 
+                @click="$refs.resumeFileInput.click()"
+                class="bg-warning text-on-warning px-4 py-2 rounded-lg font-label-md hover:bg-warning/90 transition-colors"
+              >
+                Select File to Continue Upload
+              </button>
+            </div>
+            <!-- Upload Progress -->
+            <div v-if="isUploading" class="mt-3">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm text-on-warning-container">Uploading...</span>
+                <span class="text-sm font-bold text-on-warning-container">{{ uploadProgress }}%</span>
+              </div>
+              <div class="w-full bg-surface-container-highest rounded-full h-2 overflow-hidden">
+                <div class="h-full bg-warning transition-all duration-300" :style="{ width: uploadProgress + '%' }"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Loading State -->
+          <div v-if="loading" class="flex items-center justify-center min-h-[50vh]">
+            <div class="text-center">
+              <span class="material-symbols-outlined animate-spin text-4xl text-primary">progress_activity</span>
+              <p class="mt-4 text-on-surface-variant">Loading videos...</p>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div v-else-if="!loading && formattedVideos.length === 0" class="flex items-center justify-center min-h-[50vh]">
+            <div class="text-center">
+              <span class="material-symbols-outlined text-6xl text-on-surface-variant">video_library</span>
+              <h2 class="font-headline-lg text-headline-lg text-on-surface mt-4">No videos yet</h2>
+              <p class="text-on-surface-variant font-body-lg mt-2">Upload your first video to get started.</p>
+              <button
+                class="mt-6 px-6 py-3 bg-primary text-on-primary rounded-lg font-bold hover:opacity-90 transition-colors"
+                @click="router.push('/upload-video')"
+              >
+                Upload Video
+              </button>
+            </div>
+          </div>
+
           <!-- Content Table -->
-          <div class="bg-surface-container-low rounded-xl overflow-hidden border border-outline-variant/20 shadow-2xl">
+          <div v-else class="bg-surface-container-low rounded-xl overflow-hidden border border-outline-variant/20 shadow-2xl">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
@@ -121,48 +129,51 @@
                 </thead>
                 <tbody class="divide-y divide-outline-variant/10">
                   <tr
-                    v-for="video in filteredVideos"
-                    :key="video.id"
+                    v-for="video in formattedVideos"
+                    :key="video.video_id"
                     class="video-row transition-colors group"
                     @click="onRowClick(video)"
                   >
                     <td class="px-6 py-4 min-w-[300px]">
                       <div class="flex gap-4">
-                        <div class="relative w-32 h-20 flex-shrink-0 rounded-lg overflow-hidden group-hover:ring-2 ring-primary transition-all">
-                          <img class="w-full h-full object-cover" :alt="video.thumbnailAlt" :src="video.thumbnail" />
-                          <span class="absolute bottom-1 right-1 bg-black/80 text-[10px] px-1 rounded text-white font-label-sm">{{ video.duration }}</span>
+                        <div class="relative w-32 h-20 flex-shrink-0 rounded-lg overflow-hidden group-hover:ring-2 ring-primary transition-all bg-surface-container-highest flex items-center justify-center">
+                          <span class="material-symbols-outlined text-4xl text-on-surface-variant">play_circle</span>
                         </div>
                         <div class="flex flex-col justify-center">
                           <h3 class="font-headline-md text-sm line-clamp-2 mb-1 group-hover:text-primary transition-colors">{{ video.title }}</h3>
-                          <p class="text-xs text-on-surface-variant line-clamp-1">{{ video.description }}</p>
+                          <p class="text-xs text-on-surface-variant line-clamp-1">{{ video.description || 'No description' }}</p>
                         </div>
                       </div>
                     </td>
                     <td class="px-6 py-4">
-                      <div class="flex items-center gap-2" :class="video.visibility === 'Public' ? 'text-primary' : 'text-on-surface-variant'">
+                      <div class="flex items-center gap-2" :class="video.is_visible ? 'text-primary' : 'text-on-surface-variant'">
                         <span
                           class="material-symbols-outlined text-lg"
-                          :style="video.visibility === 'Public' ? { fontVariationSettings: `'FILL' 1` } : {}"
-                        >{{ video.visibility === 'Public' ? 'public' : 'lock' }}</span>
-                        <span class="text-body-sm">{{ video.visibility }}</span>
+                          :style="video.is_visible ? { fontVariationSettings: `'FILL' 1` } : {}"
+                        >{{ video.is_visible ? 'public' : 'lock' }}</span>
+                        <span class="text-body-sm">{{ video.is_visible ? 'Public' : 'Private' }}</span>
                       </div>
                     </td>
                     <td class="px-6 py-4">
                       <div class="flex flex-col">
-                        <span class="text-body-sm font-medium">{{ video.date }}</span>
-                        <span class="text-[10px] text-on-surface-variant">{{ video.status }}</span>
+                        <span class="text-body-sm font-medium">{{ formatDate(video.created_at) }}</span>
+                        <div class="flex items-center gap-2">
+                          <span class="text-[10px] text-on-surface-variant">{{ getStatusText(video.status) }}</span>
+                          <span v-if="video.status === 0" class="material-symbols-outlined text-xs text-primary animate-spin">sync</span>
+                          <span v-if="video.status === 1" class="material-symbols-outlined text-xs text-secondary">settings</span>
+                        </div>
                       </div>
                     </td>
-                    <td class="px-6 py-4 font-label-md text-label-md text-on-surface">{{ video.views }}</td>
+                    <td class="px-6 py-4 font-label-md text-label-md text-on-surface">{{ video.total_views }}</td>
                     <td class="px-6 py-4">
                       <div class="flex justify-center items-center gap-4 text-on-surface-variant">
                         <div class="flex items-center gap-1">
                           <span class="material-symbols-outlined text-sm">thumb_up</span>
-                          <span class="text-xs">{{ video.likes }}</span>
+                          <span class="text-xs">{{ video.total_likes }}</span>
                         </div>
                         <div class="flex items-center gap-1">
                           <span class="material-symbols-outlined text-sm">comment</span>
-                          <span class="text-xs">{{ video.comments }}</span>
+                          <span class="text-xs">{{ video.total_comments }}</span>
                         </div>
                       </div>
                     </td>
@@ -231,116 +242,21 @@
           </div>
         </div>
       </main>
-    </div>
-
-    <!-- BottomNavBar (Mobile only) -->
-    <nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center py-2 md:hidden bg-surface-container-lowest dark:bg-surface-container-lowest shadow-lg border-t border-outline-variant/20">
-      <a
-        v-for="item in bottomNavItems"
-        :key="item.label"
-        href="#"
-        class="flex flex-col items-center justify-center"
-        :class="item.active ? 'text-primary font-bold' : 'text-on-surface-variant hover:text-on-surface'"
-      >
-        <span
-          class="material-symbols-outlined"
-          :style="item.active ? { fontVariationSettings: `'FILL' 1` } : {}"
-        >{{ item.icon }}</span>
-        <span class="font-label-sm text-label-sm">{{ item.label }}</span>
-      </a>
-    </nav>
   </div>
 </template>
 
 <script>
 import { useRouter } from 'vue-router'
+import { getAllChannelVideos, directUploadVideo } from '../service/api.js'
 
 export default {
   name: 'DjtubeCreatorStudio',
-  emits: ['go-live', 'filter', 'upload', 'edit-video', 'delete-video', 'row-click'],
+  emits: ['edit-video', 'delete-video', 'row-click'],
   setup() {
     const router = useRouter()
     return { router }
   },
   props: {
-    avatarSrc: {
-      type: String,
-      default:
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuCfG6WfTx95484HcmB0bKGQynYXJ1MACaQiEYzguFwz-HfP9xjcwqHwolvvUHocN3xjsFWzxld4umsy8ftF3Dl142ggYg4hHuZ2fptNih3CBitFJRi6XCjRYp4rcXOzgl7bhnJ-MQD6Ijije4hO_2htRBcR29N_urFFRKB2UyLVE91YbY0uJATroQp3Tc8Qoq_fFKtY3ry7kGMPmFarRnD_tkps9iqidcbUUlEApwetTNJ-ncIwacg',
-    },
-    avatarAlt: {
-      type: String,
-      default: 'Creator profile avatar',
-    },
-    videos: {
-      type: Array,
-      default: () => ([
-        {
-          id: 1,
-          title: 'Deep House Sessions Vol. 24 | Midnight Echoes',
-          description: 'Add a description to your video...',
-          thumbnail:
-            'https://lh3.googleusercontent.com/aida-public/AB6AXuD7SiFfCPfLdMN7FDptJpHH3Q8PYJwt4ZyZwM1UBmAMk3tsGF8MRIxxXPkmOHBUrdXXHTuUnK-LFazPj8OipCwdy-cao57xS3eF_NDV61QzHptrWFY77u75KmKlcddGDusWqtabdL38p8Zsaol8U03QoLPxAvVYJ8LqFIdRMM8zXZBximSvqJ1rl_qNDDWquVv59isyuo-CLUdf73Qx-IF6OD3j6TabnfhmJKS3MKtd1iIcUuTzQZU',
-          thumbnailAlt: 'Deep house DJ set thumbnail',
-          duration: '12:45',
-          visibility: 'Public',
-          date: 'Oct 12, 2023',
-          status: 'Published',
-          views: '124.5K',
-          likes: '8.2K',
-          comments: '432',
-        },
-        {
-          id: 2,
-          title: 'Mastering the Beat: Workflow for 2024',
-          description: 'How to optimize your music production flow.',
-          thumbnail:
-            'https://lh3.googleusercontent.com/aida-public/AB6AXuBhQmETIZNdRl7ylsvDgw7rV6vUsSNiQLJRRy9BmGCBQqI1M39h-TgxSz1Uk5CrienJO56JhlASApLuUhU5p5Qs5yEaC7mM6crrbQNdaGmsVJOg5W9_x10pr3OkaYtyxr0TD9cn5_7R5EO_kqUNvWtVftdR97jU81r73nGV7bikBkxuYcYjVXz5bUag12913aXGFiXX1xEl2BbzpzP2d0PuXNu7xnKfK53hiWDoOPLKGoIRiQiTUwk',
-          thumbnailAlt: 'Music production workflow tutorial thumbnail',
-          duration: '08:12',
-          visibility: 'Private',
-          date: 'Oct 10, 2023',
-          status: 'Uploaded',
-          views: '45.2K',
-          likes: '3.1K',
-          comments: '118',
-        },
-        {
-          id: 3,
-          title: 'LIVE: Summer Festival Highlights',
-          description: 'Relive the best moments from the main stage.',
-          thumbnail:
-            'https://lh3.googleusercontent.com/aida-public/AB6AXuBrnvlK8FkwOOdpBbRKuw9CLBbpoPRjfhn4PrFbXlKMMEfp-rmt8N5nf0jcjIO0qK9boXBoS5UMKK2v5TZk-Szlghd42w0hzO59y12AoJdzhg5mxAypEnh17_ZJggIqTYgymFDPT45NClKqPBWw9cNe_rGPum8X3RtVtGYVC0kPYe5v4HpND7tPuxpZvSVAI26a0AKhBrbEQtTxNZWXL8wPZlOlBN9NVujmZ-FnjYsHvOnmtngS1k8',
-          thumbnailAlt: 'Live festival highlights stage thumbnail',
-          duration: '45:00',
-          visibility: 'Public',
-          date: 'Oct 05, 2023',
-          status: 'Published',
-          views: '322.9K',
-          likes: '22K',
-          comments: '1.2K',
-        },
-        {
-          id: 4,
-          title: 'Equipment Review: Pro Studio Gear 2024',
-          description: 'Is this the new industry standard?',
-          thumbnail:
-            'https://lh3.googleusercontent.com/aida-public/AB6AXuDfr0oug7p3O7w6VPao6Z26kV6lggcde-tTp2jXj1nI2lmZzm9KCarj8sUMJeR-qlpS2MqSLQzwnHN7JdMi039BJ5Q7UJakBDEHr-azmKoklKQDIoVhYS7M3Cqe_l2JUM4O5Q4VMlJAWaJvae49S5O2nTkzbnvM_uh7Lqh3wq5_bUqGk1b_J3fFcO6m486ThduAnUfUmLpq1YmTX-Hta5J_gKviIjW_nqMH7lSj5ueyGjkk8uf9fyQ',
-          thumbnailAlt: 'Pro studio headphones equipment review thumbnail',
-          duration: '05:30',
-          visibility: 'Public',
-          date: 'Sep 28, 2023',
-          status: 'Published',
-          views: '8.9K',
-          likes: '456',
-          comments: '29',
-        },
-      ]),
-    },
-    totalVideos: {
-      type: Number,
-      default: 124,
-    },
     rowsPerPage: {
       type: Number,
       default: 30,
@@ -356,24 +272,21 @@ export default {
       activeTab: 'Videos',
       tabs: ['Videos', 'Live', 'Playlists', 'Podcasts'],
       currentPage: 1,
-      navItems: [
-        { label: 'Home', icon: 'home', active: false },
-        { label: 'Library', icon: 'video_library', active: true },
-        { label: 'Trending', icon: 'trending_up', active: false },
-        { label: 'Subscriptions', icon: 'subscriptions', active: false },
-      ],
-      bottomNavItems: [
-        { label: 'Home', icon: 'home', active: false },
-        { label: 'Shorts', icon: 'movie_filter', active: false },
-        { label: 'Library', icon: 'video_library', active: true },
-        { label: 'Subs', icon: 'subscriptions', active: false },
-      ],
       channelData: null,
+      videos: [],
       loading: true,
+      refreshInterval: null,
+      totalVideos: 0, // Changed from prop to data property
+      // Upload progress tracking
+      uploadProgress: 0,
+      isUploading: false,
+      currentUpload: null,
+      showResumeUpload: false,
+      pendingUploadData: null,
     }
   },
   computed: {
-    filteredVideos() {
+    formattedVideos() {
       if (!this.searchQuery.trim()) return this.videos
       const q = this.searchQuery.toLowerCase()
       return this.videos.filter(v => v.title.toLowerCase().includes(q))
@@ -395,22 +308,34 @@ export default {
     },
   },
   methods: {
-    setActiveNav(item) {
-      this.navItems.forEach(n => { n.active = n.label === item.label })
-    },
     onRowClick(video) {
       this.$emit('row-click', video)
+    },
+    formatDate(dateString) {
+      if (!dateString) return 'N/A'
+      const date = new Date(dateString)
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    },
+    getStatusText(status) {
+      const statusMap = {
+        0: 'Uploading',
+        1: 'Processing',
+        2: 'Ready',
+        3: 'Failed'
+      }
+      return statusMap[status] || 'Unknown'
     },
     async fetchChannelData() {
       this.loading = true
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'}/channel/my-channel`, {
+        const response = await fetch('http://localhost:8000/api/v1/channel/my-channel', {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('token')}`
           }
         })
         if (response.ok) {
           this.channelData = await response.json()
+          await this.fetchVideos(this.channelData.channel_id)
         }
       } catch (error) {
         console.error('Failed to fetch channel data:', error)
@@ -418,9 +343,119 @@ export default {
         this.loading = false
       }
     },
+    async fetchVideos(channelId) {
+      try {
+        this.videos = await getAllChannelVideos(channelId)
+        this.totalVideos = this.videos.length
+      } catch (error) {
+        console.error('Failed to fetch videos:', error)
+      }
+    },
+    startAutoRefresh() {
+      // Auto-refresh every 5 seconds if there are videos in uploading/processing status
+      this.refreshInterval = setInterval(() => {
+        if (this.channelData) {
+          this.fetchVideos(this.channelData.channel_id)
+        }
+      }, 5000)
+    },
+    stopAutoRefresh() {
+      if (this.refreshInterval) {
+        clearInterval(this.refreshInterval)
+        this.refreshInterval = null
+      }
+    },
+    async processPendingUpload() {
+      try {
+        const pendingUploadStr = localStorage.getItem('pendingUpload')
+        
+        if (pendingUploadStr) {
+          const uploadData = JSON.parse(pendingUploadStr)
+          console.log('Found pending upload:', uploadData)
+          
+          this.pendingUploadData = uploadData
+          this.showResumeUpload = true
+        }
+      } catch (error) {
+        console.error('Failed to process pending upload:', error)
+        localStorage.removeItem('pendingUpload')
+      }
+    },
+    onResumeFileSelect(event) {
+      const file = event.target.files[0]
+      if (!file) return
+
+      // Validate file type matches
+      if (file.type !== this.pendingUploadData.fileType) {
+        alert('Please select the same file type as before: ' + this.pendingUploadData.fileType)
+        return
+      }
+
+      // Validate file size matches
+      const expectedSize = parseInt(localStorage.getItem('pendingFileSize') || '0')
+      if (file.size !== expectedSize) {
+        alert('Please select the same file. File size does not match.')
+        return
+      }
+
+      this.performUpload(file)
+    },
+    async performUpload(file) {
+      try {
+        this.isUploading = true
+        this.uploadProgress = 0
+        
+        console.log('Starting direct upload:', file.name)
+        
+        // Upload directly through backend to avoid CORS
+        await directUploadVideo(
+          file, 
+          this.pendingUploadData.title,
+          this.pendingUploadData.description,
+          this.pendingUploadData.channelId,
+          (progress) => {
+            this.uploadProgress = progress
+            console.log('Upload progress:', progress)
+          }
+        )
+        
+        console.log('Upload completed successfully')
+        
+        // Clear pending upload data
+        localStorage.removeItem('pendingUpload')
+        localStorage.removeItem('pendingFileSize')
+        
+        this.uploadProgress = 100
+        this.isUploading = false
+        this.showResumeUpload = false
+        this.pendingUploadData = null
+        
+        // Refresh videos to show the new video
+        if (this.channelData) {
+          await this.fetchVideos(this.channelData.channel_id)
+        }
+      } catch (error) {
+        console.error('Upload failed:', error)
+        alert('Upload failed. Please try again.')
+        this.isUploading = false
+        this.uploadProgress = 0
+      }
+    },
+    cancelPendingUpload() {
+      localStorage.removeItem('pendingUpload')
+      localStorage.removeItem('pendingFileSize')
+      this.showResumeUpload = false
+      this.pendingUploadData = null
+    },
   },
   mounted() {
     this.fetchChannelData()
+    this.startAutoRefresh()
+    // Check for pending upload
+    this.processPendingUpload()
+  },
+  beforeUnmount() {
+    this.stopAutoRefresh()
   },
 }
 </script>

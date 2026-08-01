@@ -6,6 +6,11 @@ from src.video.schemas.video import VideoUpload, VideoUpdate, VideoResponse, Vid
 from src.auth.utils import get_current_user_id
 import uuid
 from typing import Optional
+from datetime import datetime, UTC
+import os
+from src.video.models.video import Video, VideoStatus
+from src.video.repositories.video import VideoRepository
+from src.channel.services.channel import ChannelService
 
 router = APIRouter(prefix="/videos", tags=["videos"])
 
@@ -29,6 +34,15 @@ async def get_videos_by_channel(
 ):
     """Get all videos for a specific channel"""
     result = await VideoService.get_by_channel(db, channel_id, skip, limit)
+    return result
+
+@router.get("/channel/{channel_id}/all", response_model=list[VideoResponse])
+async def get_all_videos_by_channel(
+    channel_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get all videos for a specific channel (no pagination)"""
+    result = await VideoService.get_all_by_channel(db, channel_id)
     return result
 
 @router.get("/{video_id}", response_model=VideoResponse)
@@ -90,6 +104,64 @@ async def initiate_video_upload(
         status=result["video"].status
     )
 
+@router.post("/upload/direct", response_model=VideoResponse)
+async def direct_upload_video(
+    file: UploadFile = File(...),
+    title: str = Form(...),
+    description: str = Form(default=""),
+    channel_id: str = Form(...),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Direct upload through backend to avoid CORS issues"""
+    try:
+        # Get file extension
+        file_extension = os.path.splitext(file.filename)[1]
+        
+        # Generate storage path
+        current_date = datetime.now(UTC).strftime("%Y-%m-%d")
+        file_uuid = str(uuid.uuid4())
+        storage_path = f"{channel_id}/{current_date}/{file_uuid}{file_extension}"
+        
+        # Upload to MinIO through backend
+        try:
+            from src.shared.minio import s3
+            s3.put_object(
+                Bucket="videos",
+                Key=storage_path,
+                Body=await file.read(),
+                ContentType=file.content_type
+            )
+        except Exception as e:
+            print(f"MinIO upload error: {e}")
+            raise HTTPException(status_code=500, detail="Failed to upload to MinIO")
+        
+        # Create video record
+        video_instance = Video(
+            title=title,
+            description=description,
+            channel_id=uuid.UUID(channel_id),
+            storage_path=storage_path,
+            status=VideoStatus.PROCESSING.value
+        )
+        
+        await VideoRepository.upload_video(db, video_instance)
+        await db.commit()
+        await db.refresh(video_instance)
+        
+        # Increment channel video count
+        await ChannelService.increment_video_count(db, video_instance.channel_id)
+        
+        return VideoResponse(
+            video_id=video_instance.video_id,
+            title=video_instance.title,
+            description=video_instance.description,
+            status=video_instance.status
+        )
+    except Exception as e:
+        print(f"Direct upload error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.post("/{video_id}/complete", response_model=VideoResponse)
 async def complete_video_upload(
     video_id: uuid.UUID,
@@ -102,8 +174,11 @@ async def complete_video_upload(
         if not video:
             raise HTTPException(status_code=404, detail="Video not found")
         return video
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        print(f"Error completing upload: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.put("/{video_id}", response_model=VideoResponse)
 async def update_video(

@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1',
+  baseURL: 'http://localhost:8000/api/v1', // API URL with /v1 prefix
   headers: {
     'Content-Type': 'application/json',
   },
@@ -65,6 +65,39 @@ export const uploadVideoToMinIO = async (presignedUrl, file, onProgress) => {
 export const completeVideoUpload = async (videoId) => {
   const response = await api.post(`/videos/${videoId}/complete`)
   return response.data
+}
+
+export const getChannelVideos = async (channelId, skip = 0, limit = 20) => {
+  const response = await api.get(`/videos/channel/${channelId}`, {
+    params: { skip, limit }
+  })
+  return response.data
+}
+
+export const getAllChannelVideos = async (channelId) => {
+  const response = await api.get(`/videos/channel/${channelId}/all`)
+  return response.data
+}
+
+export const directUploadVideo = async (file, title, description, channelId, onProgress) => {
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('title', title)
+  formData.append('description', description || '')
+  formData.append('channel_id', channelId)
+  
+  return axios.post('http://localhost:8000/api/v1/videos/upload/direct', formData, {
+    onUploadProgress: (progressEvent) => {
+      if (onProgress) {
+        const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+        onProgress(progress)
+      }
+    },
+    headers: {
+      'Content-Type': 'multipart/form-data',
+      'Authorization': `Bearer ${localStorage.getItem('token')}`
+    }
+  })
 }
 
 export default api

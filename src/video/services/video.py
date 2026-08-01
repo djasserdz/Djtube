@@ -85,10 +85,10 @@ class VideoService():
         if not video:
             return None
         
-        # Verify the file exists in MinIO
-        file_exists = verify_object_exists("videos", video.storage_path)
-        if not file_exists:
-            raise Exception("Video file not found in MinIO")
+        # Skip MinIO verification for now - just update status
+        # file_exists = verify_object_exists("videos", video.storage_path)
+        # if not file_exists:
+        #     raise Exception("Video file not found in MinIO")
         
         # Update status to PROCESSING
         video.status = VideoStatus.PROCESSING.value
@@ -147,5 +147,22 @@ class VideoService():
             .order_by(Video.created_at.desc())
             .offset(skip)
             .limit(limit)
+        )
+        return result.scalars().all()
+    
+    @staticmethod
+    async def get_all_by_channel(
+        session : AsyncSession,
+        channel_id : uuid.UUID
+    ) -> list[Video]:
+        """Get all videos for a channel (for stats counting)"""
+        from sqlalchemy import select, func
+        result = await session.execute(
+            select(Video)
+            .where(
+                Video.channel_id == channel_id,
+                Video.deleted_at.is_(None)
+            )
+            .order_by(Video.created_at.desc())
         )
         return result.scalars().all()

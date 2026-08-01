@@ -25,7 +25,7 @@ const userInitial = computed(() => {
 
 const isAuthenticated = computed(() => !!AuthStore.token && !!AuthStore.user)
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+const API_URL = 'http://localhost:8000/api/v1' // API URL with /v1 prefix
 
 function getMinioUrl(objectName) {
   if (!objectName) return null

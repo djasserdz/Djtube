@@ -9,7 +9,7 @@ export const useChannelStore = defineStore('channel',() => {
 
     async function create_channel(formData){
         try {
-            const response = await api.post('v1/channel/', formData)
+            const response = await api.post('channel/', formData)
             return response.data
         } catch (error) {
             console.error('Error creating channel:', error)
@@ -19,7 +19,7 @@ export const useChannelStore = defineStore('channel',() => {
 
     async function get_by_id(channel_id){
         try {
-            const response = await api.get(`v1/channel/${channel_id}`)
+            const response = await api.get(`channel/${channel_id}`)
             return response.data
         } catch (error) {
             console.error('Error getting channel:', error)
@@ -29,7 +29,7 @@ export const useChannelStore = defineStore('channel',() => {
 
     async function get_by_handle(handle){
         try {
-            const response = await api.get(`v1/channel/handle/${handle}`)
+            const response = await api.get(`channel/handle/${handle}`)
             return response.data
         } catch (error) {
             console.error('Error getting channel by handle:', error)
@@ -39,7 +39,7 @@ export const useChannelStore = defineStore('channel',() => {
 
     async function get_my_channel(){
         try {
-            const response = await api.get('v1/channel/my-channel')
+            const response = await api.get('channel/my-channel')
             return response.data
         } catch (error) {
             console.error('Error getting my channel:', error)
@@ -49,7 +49,7 @@ export const useChannelStore = defineStore('channel',() => {
 
     async function update_channel(channel_id, formData){
         try {
-            const response = await api.put(`v1/channel/${channel_id}`, formData)
+            const response = await api.put(`channel/${channel_id}`, formData)
             return response.data
         } catch (error) {
             console.error('Error updating channel:', error)
@@ -59,7 +59,7 @@ export const useChannelStore = defineStore('channel',() => {
 
     async function delete_channel(channel_id){
         try {
-            const response = await api.delete(`v1/channel/${channel_id}`)
+            const response = await api.delete(`channel/${channel_id}`)
             return response.data
         } catch (error) {
             console.error('Error deleting channel:', error)
@@ -72,7 +72,7 @@ export const useChannelStore = defineStore('channel',() => {
             if (!query || query.length < 2) {
                 return []
             }
-            const response = await api.get('v1/channel/search', {
+            const response = await api.get('channel/search', {
                 params: { query, skip, limit }
             })
             return response.data
