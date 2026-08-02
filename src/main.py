@@ -12,6 +12,8 @@ from src.channel.models import channel  # Import models to register them with Ba
 from src.video.models.video import Video  # Import models to register them with Base
 from src.video.models.comments import Comment  # Import models to register them with Base
 from src.video.models.reaction import VideoReaction  # Import models to register them with Base
+from src.worker.celery_app import  get_video_info
+import uuid
 import os
 
 app = FastAPI(
@@ -69,3 +71,18 @@ async def health_check():
             "database": "disconnected",
             "error": str(e)
         }
+
+@app.get("/test")
+async def worker(message : str):
+    task= write_log_celery.delay(message)
+    print(f"task id {task.id} and message : {message}")
+
+@app.get("/test/video/{video_id}")
+async def test(video_id: uuid.UUID):
+
+    task = get_video_info.delay(str(video_id))
+
+    return {
+        "task_id": task.id,
+        "status": "queued"
+    }

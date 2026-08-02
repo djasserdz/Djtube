@@ -152,12 +152,7 @@ async def direct_upload_video(
         # Increment channel video count
         await ChannelService.increment_video_count(db, video_instance.channel_id)
         
-        return VideoResponse(
-            video_id=video_instance.video_id,
-            title=video_instance.title,
-            description=video_instance.description,
-            status=video_instance.status
-        )
+        return VideoResponse.model_validate(video_instance)
     except Exception as e:
         print(f"Direct upload error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
