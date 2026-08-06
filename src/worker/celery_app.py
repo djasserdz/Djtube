@@ -4,24 +4,15 @@ import os
 import uuid
 import tempfile
 from pathlib import Path
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
+
 
 from src.video.services.video import VideoService
-from src.shared.minio import download_from_minio
+from src.shared.minio import download_from_minio,upload_file_to_minio
+from src.shared.database import async_session_maker
+import subprocess
 
 
-DATABASE_URL = (
-    f"postgresql+asyncpg://"
-    f"{os.getenv('DB_USER', 'postgres')}:"
-    f"{os.getenv('DB_PASSWORD', 'postgres')}@"
-    f"{os.getenv('DB_HOST', 'localhost')}:"
-    f"{os.getenv('DB_PORT', '5432')}/"
-    f"{os.getenv('DB_NAME', 'mydb')}"
-)
+
 
 celery = Celery(
     "worker",
@@ -29,21 +20,15 @@ celery = Celery(
     backend="redis://redis:6379/0",
 )
 
-engine = create_async_engine(DATABASE_URL)
 
 
-session_factory = async_sessionmaker(
-            engine,
-            class_=AsyncSession,
-            expire_on_commit=False,
-        )
 
 
 @celery.task
 def get_video_info(video_id: str):
 
     async def run():
-        async with session_factory() as db:
+        async with async_session_maker() as db:
             video = await VideoService.get_by_id(
                 db,
                 uuid.UUID(video_id),
@@ -53,18 +38,28 @@ def get_video_info(video_id: str):
 
             extension = Path(video.storage_path).suffix
             input_file = Path(temp_dir) / f"original{extension}"
+            output_file = Path(temp_dir) / "output.mp4"
+
+            print("downloading video from minio")
 
             download_from_minio(
                 video.storage_path,"videos",input_file
             )
 
+            print("video downloaded !")
+
+            subprocess.run([
+                "ffmpeg","-stats","-y","-i",str(input_file),"-r","2",str(output_file)
+            ],check=True)
+
+
+            upload_file_to_minio(output_file,"videos","1215365")
+
+            print("\n Upload to minio completed")
+             
+
             return {
-                "video_id": str(video.video_id),
-                "title": video.title,
-                "status": video.status,
-                "storage_path": video.storage_path,
-                "temp_directory": temp_dir,
-                "local_file": str(input_file),
+                "status " : "video processed completed !"
             }
 
     return asyncio.run(run())

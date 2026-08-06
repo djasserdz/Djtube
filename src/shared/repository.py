@@ -17,9 +17,7 @@ class BaseRepository(Generic[ModelType]):
         model: Type[ModelType],
         id,
     ) -> ModelType | None:
-        # Check if model has deleted_at attribute
         if hasattr(model, 'deleted_at'):
-            # Use a query to filter out soft-deleted records
             result = await session.execute(
                 select(model).where(
                     and_(

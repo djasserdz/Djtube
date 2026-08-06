@@ -6,6 +6,7 @@ from botocore.config import Config
 from fastapi.responses import StreamingResponse
 import uuid
 from datetime import datetime, UTC
+import mimetypes
 
 MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "minio:9000")
 MINIO_ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY", "djasserdz2005")
@@ -168,4 +169,33 @@ def download_from_minio(filename: str, bucket_name: str, destination: str | Path
     except ClientError as e:
         print(f"MinIO ClientError downloading {filename}: {e}")
         raise
+
+def upload_file_to_minio(file_path: str | Path, bucket_name: str, user_id=None):
+    file_path = Path(file_path)
+
+    extension = file_path.suffix
+    file_uuid = str(uuid.uuid4())
+
+    if user_id:
+        current_date = datetime.now(UTC).strftime("%Y-%m-%d")
+        object_name = f"{user_id}/{current_date}/{file_uuid}{extension}"
+    else:
+        object_name = f"{file_uuid}{extension}"
+
+    content_type = (
+        mimetypes.guess_type(file_path)[0]
+        or "application/octet-stream"
+    )
+
+    with open(file_path, "rb") as f:
+        s3.upload_fileobj(
+            f,
+            bucket_name,
+            object_name,
+            ExtraArgs={
+                "ContentType": content_type
+            }
+        )
+
+    return object_name
 
