@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from src.shared.database import database, create_tables
-from src.shared.minio import create_bucket
+from src.shared.minio import create_bucket,download_from_minio
 from src.auth.routes.email import router as EmailRouter 
 from src.auth.routes import auth as AuthRouter
 from src.auth.routes import user as UserRouter
@@ -72,17 +72,13 @@ async def health_check():
             "error": str(e)
         }
 
-@app.get("/test")
-async def worker(message : str):
-    task= write_log_celery.delay(message)
-    print(f"task id {task.id} and message : {message}")
 
-@app.get("/test/video/{video_id}")
-async def test(video_id: uuid.UUID):
 
+@app.get("/video_process/{video_id}")
+async def process(video_id : uuid.UUID):
     task = get_video_info.delay(str(video_id))
 
     return {
-        "task_id": task.id,
-        "status": "queued"
+        "task_id" : task.id,
+        "status" : "queued"
     }

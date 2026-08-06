@@ -2,7 +2,8 @@ from celery import Celery
 import asyncio
 import os
 import uuid
-
+import tempfile
+from pathlib import Path
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -10,6 +11,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from src.video.services.video import VideoService
+from src.shared.minio import download_from_minio
 
 
 DATABASE_URL = (
@@ -27,10 +29,8 @@ celery = Celery(
     backend="redis://redis:6379/0",
 )
 
-engine = create_async_engine(
-            DATABASE_URL,
-            echo=False,
-        )
+engine = create_async_engine(DATABASE_URL)
+
 
 session_factory = async_sessionmaker(
             engine,
@@ -43,19 +43,28 @@ session_factory = async_sessionmaker(
 def get_video_info(video_id: str):
 
     async def run():
-        try:
-            async with session_factory() as db:
-                video = await VideoService.get_by_id(
-                    db,
-                    uuid.UUID(video_id),
-                )
+        async with session_factory() as db:
+            video = await VideoService.get_by_id(
+                db,
+                uuid.UUID(video_id),
+            )
 
-                return {
-                    "video_id": str(video.video_id),
-                    "title": video.title,
-                    "status": video.status,
-                }
-        finally:
-            await engine.dispose()
+            temp_dir = tempfile.mkdtemp(prefix="video_processing_")
+
+            extension = Path(video.storage_path).suffix
+            input_file = Path(temp_dir) / f"original{extension}"
+
+            download_from_minio(
+                video.storage_path,"videos",input_file
+            )
+
+            return {
+                "video_id": str(video.video_id),
+                "title": video.title,
+                "status": video.status,
+                "storage_path": video.storage_path,
+                "temp_directory": temp_dir,
+                "local_file": str(input_file),
+            }
 
     return asyncio.run(run())

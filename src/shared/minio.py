@@ -156,3 +156,16 @@ def verify_object_exists(bucket_name: str, object_name: str):
         print(f"Error verifying object existence: {e}")
         return False
 
+from pathlib import Path
+
+def download_from_minio(filename: str, bucket_name: str, destination: str | Path):
+    try:
+        s3.download_file(
+            Bucket=bucket_name,
+            Key=filename,
+            Filename=str(destination),
+        )
+    except ClientError as e:
+        print(f"MinIO ClientError downloading {filename}: {e}")
+        raise
+
