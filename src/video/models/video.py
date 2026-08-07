@@ -11,9 +11,11 @@ from src.shared.database import Base
 
 class VideoStatus(IntEnum):
     UPLOADING = 0
-    PROCESSING = 1
-    READY = 2
-    FAILED = 3
+    UPLOADED = 1
+    QUEUED = 2
+    PROCESSING = 3
+    READY = 4
+    FAILED = 5
 
 
 class Video(Base):
@@ -55,6 +57,13 @@ class Video(Base):
         default=False,
         nullable=False,
         index=True,
+    )
+
+    # Processing progress percentage (0-100)
+    processing_progress: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
     )
 
     storage_path: Mapped[str] = mapped_column(

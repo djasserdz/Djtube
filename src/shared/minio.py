@@ -34,7 +34,8 @@ def upload_to_minio(file, bucket_name, user_id=None):
         
         if user_id:
             current_date = datetime.now(UTC).strftime("%Y-%m-%d")
-            object_name = f"{user_id}/{current_date}/{file_uuid}{extension}"
+            # New format: user_id/date/video_id/original/video.extension
+            object_name = f"{user_id}/{current_date}/{file_uuid}/original/video{extension}"
         else:
             object_name = f"{file_uuid}{extension}"
 
@@ -178,7 +179,8 @@ def upload_file_to_minio(file_path: str | Path, bucket_name: str, user_id=None):
 
     if user_id:
         current_date = datetime.now(UTC).strftime("%Y-%m-%d")
-        object_name = f"{user_id}/{current_date}/{file_uuid}{extension}"
+        # New format: user_id/date/video_id/original/video.extension
+        object_name = f"{user_id}/{current_date}/{file_uuid}/original/video{extension}"
     else:
         object_name = f"{file_uuid}{extension}"
 

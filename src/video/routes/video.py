@@ -25,6 +25,16 @@ async def search_videos(
     result = await VideoService.search(db, query, skip, limit)
     return result
 
+@router.get("/public", response_model=list[VideoResponse])
+async def get_public_videos(
+    skip: int = 0,
+    limit: int = 20,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get all public videos"""
+    result = await VideoService.get_all_public(db, skip, limit)
+    return result
+
 @router.get("/channel/{channel_id}", response_model=list[VideoResponse])
 async def get_videos_by_channel(
     channel_id: uuid.UUID,
@@ -73,7 +83,7 @@ async def upload_video(
         storage_path=""  # Will be set by service
     )
     
-    uploaded_video = await VideoService.upload(db, video_data, video)
+    uploaded_video = await VideoService.upload(db, video_data, video, user_id)
     return uploaded_video
 
 @router.post("/upload/initiate", response_model=VideoUploadInitiateResponse)
@@ -93,7 +103,7 @@ async def initiate_video_upload(
         file_extension=file_extension
     )
     
-    result = await VideoService.initiate_upload(db, video_data, file_extension)
+    result = await VideoService.initiate_upload(db, video_data, file_extension, user_id)
     
     return VideoUploadInitiateResponse(
         video_id=result["video"].video_id,
@@ -118,10 +128,11 @@ async def direct_upload_video(
         # Get file extension
         file_extension = os.path.splitext(file.filename)[1]
         
-        # Generate storage path
+        # Generate storage path with new format
+        # New format: videos/user_id/date/video_id/original/video.extension
         current_date = datetime.now(UTC).strftime("%Y-%m-%d")
         file_uuid = str(uuid.uuid4())
-        storage_path = f"{channel_id}/{current_date}/{file_uuid}{file_extension}"
+        storage_path = f"{user_id}/{current_date}/{file_uuid}/original/video{file_extension}"
         
         # Upload to MinIO through backend
         try:
@@ -142,12 +153,21 @@ async def direct_upload_video(
             description=description,
             channel_id=uuid.UUID(channel_id),
             storage_path=storage_path,
-            status=VideoStatus.PROCESSING.value
+            status=VideoStatus.UPLOADING.value
         )
         
         await VideoRepository.upload_video(db, video_instance)
         await db.commit()
         await db.refresh(video_instance)
+        
+        # Update status to UPLOADED and trigger celery task
+        video_instance.status = VideoStatus.UPLOADED.value
+        await db.commit()
+        await db.refresh(video_instance)
+        
+        # Trigger celery task for video processing
+        from src.worker.celery_app import celery
+        celery.send_task('src.worker.celery_app.get_video_info', args=[str(video_instance.video_id)])
         
         # Increment channel video count
         await ChannelService.increment_video_count(db, video_instance.channel_id)
@@ -196,3 +216,21 @@ async def update_video(
         raise HTTPException(status_code=404, detail="Video not found")
     
     return updated_video
+
+@router.delete("/{video_id}")
+async def delete_video(
+    video_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Soft delete a video by setting deleted_at timestamp"""
+    try:
+        deleted_video = await VideoService.delete(db, video_id)
+        if not deleted_video:
+            raise HTTPException(status_code=404, detail="Video not found")
+        return {"message": "Video deleted successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error deleting video: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

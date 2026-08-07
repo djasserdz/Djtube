@@ -228,7 +228,7 @@ const bannerInput = ref(null)
 const avatarInput = ref(null)
 const channel = ref(null)
 
-const API_URL = 'http://localhost:8000/api/v1' // API URL with /v1 prefix
+const API_URL = import.meta.env.VITE_API_URL || '/api/v1' // API URL with /v1 prefix
 
 function getMinioUrl(objectName) {
   if (!objectName) return null
@@ -238,10 +238,10 @@ function getMinioUrl(objectName) {
     const parts = objectName.split('/')
     const bucket = parts[0] // 'channels'
     const path = parts.slice(1).join('/') // 'user_id/date/filename'
-    return `${API_URL}/v1/channel/file/${bucket}/${path}`
+    return `${API_URL}/channel/file/${bucket}/${path}`
   }
   // Fallback for old format (just filename)
-  return `${API_URL}/v1/channel/file/channels/${objectName}`
+  return `${API_URL}/channel/file/channels/${objectName}`
 }
 
 async function fetchChannel() {

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -9,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5432:5432"
+      - "0.0.0.0:5432:5432"
     volumes:
       - postgres_data_prod:/var/lib/postgresql/data
     healthcheck:
@@ -23,7 +21,7 @@ services:
     image: redis:7-alpine
     container_name: redis_prod
     ports:
-      - "6379:6379"
+      - "0.0.0.0:6379:6379"
     volumes:
       - redis_data_prod:/data
     healthcheck:
@@ -37,8 +35,31 @@ services:
     image: mailhog/mailhog:latest
     container_name: mailhog_prod
     ports:
-      - "1025:1025"  # SMTP server
-      - "8025:8025"  # Web UI
+      - "0.0.0.0:1025:1025"  # SMTP server
+      - "0.0.0.0:8025:8025"  # Web UI
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio
+    container_name: minio_prod
+    environment:
+      MINIO_ROOT_USER: djasserdz2005
+      MINIO_ROOT_PASSWORD: djasserdz2005
+      MINIO_BROWSER: "on"
+      MINIO_DOMAIN: 105.106.158.164
+      MINIO_SERVER_REGION: us-east-1
+    volumes:
+      - minio_data:/data
+    ports:
+      - "0.0.0.0:9000:9000"
+      - "0.0.0.0:9001:9001"
+    command: server --console-address ":9001" /data --address ":9000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+      start_period: 10s
     restart: unless-stopped
 
   backend:
@@ -46,6 +67,8 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: backend_prod
+    env_file:
+      - .env
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
@@ -68,8 +91,12 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_FROM: ${EMAIL_FROM}
       EMAIL_FROM_NAME: ${EMAIL_FROM_NAME}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_EXTERNAL_ENDPOINT: 105.106.158.164:9000
+      MINIO_ACCESS_KEY: djasserdz2005
+      MINIO_SECRET_KEY: djasserdz2005
     ports:
-      - "8000:8000"
+      - "0.0.0.0:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -77,9 +104,11 @@ services:
         condition: service_healthy
       mailhog:
         condition: service_started
+      minio:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -90,16 +119,53 @@ services:
       dockerfile: Dockerfile
     container_name: frontend_prod
     ports:
-      - "80:80"
+      - "0.0.0.0:80:80"
     depends_on:
       - backend
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      test: ["CMD", "curl", "-f", "http://localhost/"]
       interval: 30s
       timeout: 10s
       retries: 3
 
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    container_name: worker_prod
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_POOL_MIN: ${DB_POOL_MIN:-5}
+      DB_POOL_MAX: ${DB_POOL_MAX:-20}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_DB: ${REDIS_DB:-0}
+      SECRET_KEY: ${SECRET_KEY}
+      ALGORITHM: ${ALGORITHM}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_EXTERNAL_ENDPOINT: 105.106.158.164:9000
+      MINIO_ACCESS_KEY: djasserdz2005
+      MINIO_SECRET_KEY: djasserdz2005
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    command: celery -A src.worker.celery_app worker --loglevel=info
+    restart: unless-stopped
+
 volumes:
   postgres_data_prod:
   redis_data_prod:
+  minio_data:

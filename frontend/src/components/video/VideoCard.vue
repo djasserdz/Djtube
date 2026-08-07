@@ -1,5 +1,8 @@
 <script setup>
-defineProps({
+import { useRouter } from 'vue-router'
+
+const props = defineProps({
+  videoId: { type: String, required: true },
   thumbnail: { type: String, required: true },
   thumbnailAlt: { type: String, default: '' },
   duration: { type: String, required: true },
@@ -10,10 +13,16 @@ defineProps({
   views: { type: String, required: true },
   uploaded: { type: String, required: true }
 })
+
+const router = useRouter()
+
+const handleClick = () => {
+  router.push(`/video/${props.videoId}`)
+}
 </script>
 
 <template>
-  <div class="group cursor-pointer">
+  <div class="group cursor-pointer" @click="handleClick">
     <div class="relative aspect-video rounded-xl overflow-hidden mb-3 video-glow transition-all duration-300">
       <img
         :src="thumbnail"

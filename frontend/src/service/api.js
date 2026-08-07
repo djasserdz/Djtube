@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 const api = axios.create({
-  baseURL: 'http://localhost:8000/api/v1', // API URL with /v1 prefix
+  baseURL: import.meta.env.VITE_API_URL || '/api/v1', // Use environment variable or relative path
   headers: {
     'Content-Type': 'application/json',
   },
@@ -85,8 +85,11 @@ export const directUploadVideo = async (file, title, description, channelId, onP
   formData.append('title', title)
   formData.append('description', description || '')
   formData.append('channel_id', channelId)
-  
-  return axios.post('http://localhost:8000/api/v1/videos/upload/direct', formData, {
+
+  const apiBaseURL = import.meta.env.VITE_API_URL || '/api/v1'
+  const uploadURL = apiBaseURL.startsWith('http') ? apiBaseURL : window.location.origin + apiBaseURL
+
+  return axios.post(`${uploadURL}/videos/upload/direct`, formData, {
     onUploadProgress: (progressEvent) => {
       if (onProgress) {
         const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total)
@@ -98,6 +101,26 @@ export const directUploadVideo = async (file, title, description, channelId, onP
       'Authorization': `Bearer ${localStorage.getItem('token')}`
     }
   })
+}
+
+export const deleteVideo = async (videoId) => {
+  const response = await api.delete(`/videos/${videoId}`)
+  return response.data
+}
+
+export const updateVideoVisibility = async (videoId, is_visible) => {
+  const formData = new FormData()
+  formData.append('is_visible', is_visible)
+  
+  const response = await api.put(`/videos/${videoId}`, formData)
+  return response.data
+}
+
+export const getPublicVideos = async (skip = 0, limit = 20) => {
+  const response = await api.get('/videos/public', {
+    params: { skip, limit }
+  })
+  return response.data
 }
 
 export default api

@@ -15,6 +15,7 @@ import ChannelManagement from "../pages/ChannelManagement.vue";
 import Channel from "../pages/Channel.vue"
 import ChannelStats from "../pages/ChannelStats.vue";
 import VideoForm from "../pages/VideoForm.vue";
+import VideoPage from "../pages/VideoPage.vue";
 import { useAuthStore } from "../stores/AuthStore";
 
 const routes = [
@@ -103,6 +104,11 @@ const routes = [
     name : "upload-video",
     component : VideoForm,
     meta: { requiresAuth: true, requiresVerifiedEmail: true }
+  },
+  {
+    path : "/video/:videoId",
+    name : "video",
+    component : VideoPage
   }
 ];
 

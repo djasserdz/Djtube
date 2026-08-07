@@ -131,7 +131,7 @@
                   <tr
                     v-for="video in formattedVideos"
                     :key="video.video_id"
-                    class="video-row transition-colors group"
+                    class="video-row transition-colors group cursor-pointer"
                     @click="onRowClick(video)"
                   >
                     <td class="px-6 py-4 min-w-[300px]">
@@ -146,12 +146,18 @@
                       </div>
                     </td>
                     <td class="px-6 py-4">
-                      <div class="flex items-center gap-2" :class="video.is_visible ? 'text-primary' : 'text-on-surface-variant'">
-                        <span
-                          class="material-symbols-outlined text-lg"
-                          :style="video.is_visible ? { fontVariationSettings: `'FILL' 1` } : {}"
-                        >{{ video.is_visible ? 'public' : 'lock' }}</span>
-                        <span class="text-body-sm">{{ video.is_visible ? 'Public' : 'Private' }}</span>
+                      <div class="flex items-center gap-2">
+                        <button
+                          @click.stop="toggleVisibility(video)"
+                          class="flex items-center gap-2 px-3 py-1.5 rounded-full transition-colors"
+                          :class="video.is_visible ? 'bg-primary/20 text-primary' : 'bg-surface-container-high text-on-surface-variant'"
+                        >
+                          <span
+                            class="material-symbols-outlined text-lg"
+                            :style="video.is_visible ? { fontVariationSettings: `'FILL' 1` } : {}"
+                          >{{ video.is_visible ? 'public' : 'lock' }}</span>
+                          <span class="text-body-sm">{{ video.is_visible ? 'Public' : 'Private' }}</span>
+                        </button>
                       </div>
                     </td>
                     <td class="px-6 py-4">
@@ -160,7 +166,23 @@
                         <div class="flex items-center gap-2">
                           <span class="text-[10px] text-on-surface-variant">{{ getStatusText(video.status) }}</span>
                           <span v-if="video.status === 0" class="material-symbols-outlined text-xs text-primary animate-spin">sync</span>
-                          <span v-if="video.status === 1" class="material-symbols-outlined text-xs text-secondary">settings</span>
+                          <span v-if="video.status === 1" class="material-symbols-outlined text-xs text-secondary">cloud_done</span>
+                          <span v-if="video.status === 2" class="material-symbols-outlined text-xs text-tertiary">schedule</span>
+                          <span v-if="video.status === 3" class="material-symbols-outlined text-xs text-secondary animate-spin">settings</span>
+                          <span v-if="video.status === 4" class="material-symbols-outlined text-xs text-success">check_circle</span>
+                          <span v-if="video.status === 5" class="material-symbols-outlined text-xs text-error">error</span>
+                        </div>
+                        <!-- Progress bar for processing videos -->
+                        <div v-if="video.status === 2 || video.status === 3" class="mt-2">
+                          <div class="flex items-center gap-2">
+                            <div class="flex-1 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+                              <div 
+                                class="h-full bg-primary transition-all duration-300"
+                                :style="{ width: `${video.processing_progress || 0}%` }"
+                              ></div>
+                            </div>
+                            <span class="text-[10px] text-on-surface-variant">{{ video.processing_progress || 0 }}%</span>
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -182,14 +204,14 @@
                         <button
                           class="p-2 hover:bg-surface-container-highest rounded-full text-on-surface-variant hover:text-primary transition-all active:scale-90"
                           title="Edit"
-                          @click.stop="$emit('edit-video', video)"
+                          @click.stop="handleEditVideo(video)"
                         >
                           <span class="material-symbols-outlined text-xl">edit</span>
                         </button>
                         <button
                           class="p-2 hover:bg-error/10 rounded-full text-on-surface-variant hover:text-error transition-all active:scale-90"
                           title="Delete"
-                          @click.stop="$emit('delete-video', video)"
+                          @click.stop="handleDeleteVideo(video)"
                         >
                           <span class="material-symbols-outlined text-xl">delete</span>
                         </button>
@@ -247,11 +269,11 @@
 
 <script>
 import { useRouter } from 'vue-router'
-import { getAllChannelVideos, directUploadVideo } from '../service/api.js'
+import { getAllChannelVideos, directUploadVideo, deleteVideo, updateVideoVisibility } from '../service/api.js'
 
 export default {
   name: 'DjtubeCreatorStudio',
-  emits: ['edit-video', 'delete-video', 'row-click'],
+  emits: ['edit-video'],
   setup() {
     const router = useRouter()
     return { router }
@@ -305,11 +327,11 @@ export default {
         ]
       }
       return this.stats
-    },
+    }
   },
   methods: {
     onRowClick(video) {
-      this.$emit('row-click', video)
+      this.router.push(`/video/${video.video_id}`)
     },
     formatDate(dateString) {
       if (!dateString) return 'N/A'
@@ -319,16 +341,20 @@ export default {
     getStatusText(status) {
       const statusMap = {
         0: 'Uploading',
-        1: 'Processing',
-        2: 'Ready',
-        3: 'Failed'
+        1: 'Uploaded',
+        2: 'Queued',
+        3: 'Processing',
+        4: 'Ready',
+        5: 'Failed'
       }
       return statusMap[status] || 'Unknown'
     },
     async fetchChannelData() {
       this.loading = true
       try {
-        const response = await fetch('http://localhost:8000/api/v1/channel/my-channel', {
+        const apiBaseURL = import.meta.env.VITE_API_URL || '/api/v1'
+        const baseURL = apiBaseURL.startsWith('http') ? apiBaseURL : window.location.origin + apiBaseURL
+        const response = await fetch(`${baseURL}/channel/my-channel`, {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('token')}`
           }
@@ -352,10 +378,18 @@ export default {
       }
     },
     startAutoRefresh() {
-      // Auto-refresh every 5 seconds if there are videos in uploading/processing status
+      // Auto-refresh every 5 seconds if there are videos in uploading/uploaded/queued/processing status
       this.refreshInterval = setInterval(() => {
         if (this.channelData) {
-          this.fetchVideos(this.channelData.channel_id)
+          const hasActiveVideos = this.videos.some(v => 
+            v.status === 0 || // UPLOADING
+            v.status === 1 || // UPLOADED
+            v.status === 2 || // QUEUED
+            v.status === 3    // PROCESSING
+          )
+          if (hasActiveVideos) {
+            this.fetchVideos(this.channelData.channel_id)
+          }
         }
       }, 5000)
     },
@@ -381,7 +415,7 @@ export default {
         localStorage.removeItem('pendingUpload')
       }
     },
-    onResumeFileSelect(event) {
+    async onResumeFileSelect(event) {
       const file = event.target.files[0]
       if (!file) return
 
@@ -398,7 +432,7 @@ export default {
         return
       }
 
-      this.performUpload(file)
+      await this.performUpload(file)
     },
     async performUpload(file) {
       try {
@@ -407,7 +441,7 @@ export default {
         
         console.log('Starting direct upload:', file.name)
         
-        // Upload directly through backend to avoid CORS
+        // Use direct upload through backend to avoid CORS issues
         await directUploadVideo(
           file, 
           this.pendingUploadData.title,
@@ -446,6 +480,41 @@ export default {
       localStorage.removeItem('pendingFileSize')
       this.showResumeUpload = false
       this.pendingUploadData = null
+    },
+    async handleDeleteVideo(video) {
+      if (!confirm(`Are you sure you want to delete "${video.title}"?`)) {
+        return
+      }
+      
+      try {
+        await deleteVideo(video.video_id)
+        console.log('Video deleted successfully')
+        
+        // Refresh videos to show the updated list
+        if (this.channelData) {
+          await this.fetchVideos(this.channelData.channel_id)
+        }
+      } catch (error) {
+        console.error('Failed to delete video:', error)
+        alert('Failed to delete video. Please try again.')
+      }
+    },
+    handleEditVideo(video) {
+      this.$emit('edit-video', video)
+    },
+    async toggleVisibility(video) {
+      try {
+        const newVisibility = !video.is_visible
+        await updateVideoVisibility(video.video_id, newVisibility)
+        
+        // Update local state
+        video.is_visible = newVisibility
+        
+        console.log(`Video ${video.title} is now ${newVisibility ? 'public' : 'private'}`)
+      } catch (error) {
+        console.error('Failed to update video visibility:', error)
+        alert('Failed to update video visibility. Please try again.')
+      }
     },
   },
   mounted() {

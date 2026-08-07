@@ -47,3 +47,13 @@ class VideoRepository(BaseRepository[Video]):
         video : Video
     )->Video | None:
         return await BaseRepository.create(session,video)
+    
+    @staticmethod
+    async def delete_video(
+        session : AsyncSession,
+        video_id : uuid.UUID
+    ) -> Video | None:
+        video = await VideoRepository.get_by_id(session, video_id)
+        if video:
+            return await BaseRepository.delete(session, video)
+        return None

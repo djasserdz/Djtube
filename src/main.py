@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from src.shared.database import database, create_tables
 from src.shared.minio import create_bucket,download_from_minio
-from src.auth.routes.email import router as EmailRouter 
+from src.auth.routes.email import router as EmailRouter
 from src.auth.routes import auth as AuthRouter
 from src.auth.routes import user as UserRouter
 from src.channel.routes.channel import router as ChannelRouter

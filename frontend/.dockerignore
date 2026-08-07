@@ -32,4 +32,3 @@ README.md
 Dockerfile*
 docker-compose*.yaml
 .dockerignore
-nginx.conf

@@ -173,8 +173,9 @@ export default {
     // Get user's channel ID
     try {
       const token = localStorage.getItem('token')
-      const apiUrl = 'http://localhost:8000/api/v1' // API URL with /v1 prefix
-      
+      const apiBaseURL = import.meta.env.VITE_API_URL || '/api/v1'
+      const apiUrl = apiBaseURL.startsWith('http') ? apiBaseURL : window.location.origin + apiBaseURL
+
       console.log('Token exists:', !!token)
       console.log('API URL:', apiUrl)
       

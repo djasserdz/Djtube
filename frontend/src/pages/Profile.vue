@@ -157,12 +157,18 @@ watch(user, (newUser) => {
 }, { immediate: true })
 
 onMounted(async () => {
+  console.log('Profile mounted, user:', user.value)
   if (!user.value) {
     try {
+      console.log('Fetching user data...')
       await authstore.fetchUser()
+      console.log('User fetched:', user.value)
     } catch (e) {
       console.error("Failed to fetch user:", e)
-      router.push('/login')
+      // Only redirect if we're definitely not authenticated
+      if (!authstore.token) {
+        router.push('/login')
+      }
     }
   }
 })
