@@ -39,10 +39,14 @@ async function fetchVideos() {
         const token = localStorage.getItem('token')
         const apiBaseURL = import.meta.env.VITE_API_URL || '/api/v1'
         const baseURL = apiBaseURL.startsWith('http') ? apiBaseURL : window.location.origin + apiBaseURL
+        
+        const headers = {}
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`
+        }
+        
         const response = await fetch(`${baseURL}/channel/${video.channel_id}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
+          headers
         })
         if (response.ok) {
           const channel = await response.json()

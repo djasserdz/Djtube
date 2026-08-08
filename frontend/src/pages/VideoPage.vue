@@ -50,14 +50,35 @@
                     <p class="text-sm text-on-surface-variant">{{ formattedVideoCount }} videos</p>
                   </div>
                 </div>
-                <button class="px-4 py-2 bg-primary text-on-primary rounded-lg font-bold hover:opacity-90 transition-colors">
-                  Subscribe
+                <button 
+                  class="px-4 py-2 bg-primary text-on-primary rounded-lg font-bold hover:opacity-90 transition-colors"
+                  @click="toggleSubscribe"
+                >
+                  {{ isSubscribed ? 'Subscribed' : 'Subscribe' }}
                 </button>
               </div>
 
               <!-- Description -->
               <div class="bg-surface-container-low rounded-xl p-4">
                 <p class="text-on-surface font-body-sm whitespace-pre-wrap">{{ video.description || 'No description' }}</p>
+              </div>
+
+              <!-- Comments Section -->
+              <div class="bg-surface-container-low rounded-xl p-4 mt-6">
+                <h3 class="font-label-md text-label-md text-on-surface font-bold uppercase tracking-wider mb-4">Comments</h3>
+                <div class="flex gap-3 mb-4">
+                  <input 
+                    type="text" 
+                    placeholder="Add a comment..." 
+                    class="flex-1 bg-surface-container-highest rounded-lg px-4 py-2 text-on-surface placeholder:text-on-surface-variant/50 border-none focus:ring-0"
+                  />
+                  <button class="px-4 py-2 bg-primary text-on-primary rounded-lg font-bold hover:opacity-90 transition-colors">
+                    Comment
+                  </button>
+                </div>
+                <div class="text-sm text-on-surface-variant text-center py-4">
+                  Comments feature coming soon
+                </div>
               </div>
 
               <!-- Engagement -->
@@ -120,7 +141,7 @@
 <script>
 import { useRouter, useRoute } from 'vue-router'
 import VideoPlayer from '../components/video/VideoPlayer.vue'
-import { getChannelVideos } from '../service/api.js'
+import { getChannelVideos, incrementVideoView, toggleVideoLike, getVideoLikeStatus, toggleChannelSubscription, getChannelSubscriptionStatus } from '../service/api.js'
 
 export default {
   name: 'VideoPage',
@@ -139,6 +160,7 @@ export default {
       loading: true,
       error: null,
       isLiked: false,
+      isSubscribed: false,
       recommendedVideos: []
     }
   },
@@ -146,7 +168,7 @@ export default {
     videoUrl() {
       if (!this.video || !this.video.storage_path) return ''
       // Construct HLS URL using public MinIO endpoint
-      const minioEndpoint = import.meta.env.VITE_MINIO_ENDPOINT || 'http://105.106.158.164:9000'
+      const minioEndpoint = import.meta.env.VITE_MINIO_ENDPOINT || 'http://105.110.225.215:9000'
       return `${minioEndpoint}/videos/${this.video.storage_path}/master.m3u8`
     },
     formattedVideoCount() {
@@ -155,6 +177,11 @@ export default {
   },
   async mounted() {
     await this.fetchVideo()
+    if (this.video) {
+      await this.fetchLikeStatus()
+      await this.fetchSubscriptionStatus()
+      await this.incrementView()
+    }
   },
   methods: {
     async fetchVideo() {
@@ -164,10 +191,13 @@ export default {
         const apiBaseURL = import.meta.env.VITE_API_URL || '/api/v1'
         const apiUrl = apiBaseURL.startsWith('http') ? apiBaseURL : window.location.origin + apiBaseURL
 
+        const headers = {}
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`
+        }
+
         const response = await fetch(`${apiUrl}/videos/${videoId}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
+          headers
         })
         
         if (response.ok) {
@@ -195,10 +225,13 @@ export default {
         const apiBaseURL = import.meta.env.VITE_API_URL || '/api/v1'
         const apiUrl = apiBaseURL.startsWith('http') ? apiBaseURL : window.location.origin + apiBaseURL
 
+        const headers = {}
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`
+        }
+
         const response = await fetch(`${apiUrl}/channel/${channelId}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
+          headers
         })
         
         if (response.ok) {
@@ -222,9 +255,70 @@ export default {
       }
     },
     
-    toggleLike() {
-      this.isLiked = !this.isLiked
-      // TODO: Implement like API call
+    async toggleLike() {
+      if (!localStorage.getItem('token')) {
+        // Guest user - redirect to login
+        this.$router.push('/login')
+        return
+      }
+      try {
+        const result = await toggleVideoLike(this.video.video_id)
+        this.isLiked = result.liked
+        this.video.total_likes = result.total_likes
+      } catch (error) {
+        console.error('Failed to toggle like:', error)
+      }
+    },
+    
+    async toggleSubscribe() {
+      if (!localStorage.getItem('token')) {
+        // Guest user - redirect to login
+        this.$router.push('/login')
+        return
+      }
+      try {
+        const result = await toggleChannelSubscription(this.video.channel_id)
+        this.isSubscribed = result.subscribed
+        // Update channel subscriber count if needed
+      } catch (error) {
+        console.error('Failed to toggle subscription:', error)
+      }
+    },
+    
+    async fetchLikeStatus() {
+      if (!localStorage.getItem('token')) {
+        // Guest user - not liked
+        this.isLiked = false
+        return
+      }
+      try {
+        const status = await getVideoLikeStatus(this.video.video_id)
+        this.isLiked = status.liked
+      } catch (error) {
+        console.error('Failed to fetch like status:', error)
+      }
+    },
+    
+    async fetchSubscriptionStatus() {
+      if (!localStorage.getItem('token')) {
+        // Guest user - not subscribed
+        this.isSubscribed = false
+        return
+      }
+      try {
+        const status = await getChannelSubscriptionStatus(this.video.channel_id)
+        this.isSubscribed = status.subscribed
+      } catch (error) {
+        console.error('Failed to fetch subscription status:', error)
+      }
+    },
+    
+    async incrementView() {
+      try {
+        await incrementVideoView(this.video.video_id)
+      } catch (error) {
+        console.error('Failed to increment view:', error)
+      }
     }
   }
 }

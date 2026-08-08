@@ -133,6 +133,36 @@ async def delete(
 @router.get("/file/{bucket}/{file_path:path}")
 async def get_file(bucket : str,file_path : str):
     return stream_from_minio(bucket, file_path)
+
+@router.post("/{channel_id}/subscribe")
+async def toggle_subscription(
+    channel_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Toggle subscription to a channel"""
+    try:
+        result = await ChannelService.toggle_subscription(db, channel_id, user_id)
+        return result
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error toggling subscription: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/{channel_id}/subscribe/status")
+async def get_subscription_status(
+    channel_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get current user's subscription status for a channel"""
+    try:
+        status = await ChannelService.get_subscription_status(db, channel_id, user_id)
+        return {"subscribed": status}
+    except Exception as e:
+        print(f"Error getting subscription status: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
     
 
 

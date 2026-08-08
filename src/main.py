@@ -8,7 +8,8 @@ from src.auth.routes import user as UserRouter
 from src.channel.routes.channel import router as ChannelRouter
 from src.video.routes.video import router as VideoRouter
 from src.auth.models import user, password, email
-from src.channel.models import channel  # Import models to register them with Base
+from src.channel.models import channel
+from src.channel.models.subscription import Subscription  # Import models to register them with Base
 from src.video.models.video import Video  # Import models to register them with Base
 from src.video.models.comments import Comment  # Import models to register them with Base
 from src.video.models.reaction import VideoReaction  # Import models to register them with Base

@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Form
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, and_
 from src.shared.database import get_db
 from src.video.services.video import VideoService
 from src.video.schemas.video import VideoUpload, VideoUpdate, VideoResponse, VideoUploadInitiate, VideoUploadInitiateResponse
 from src.auth.utils import get_current_user_id
+from src.video.models.comments import Comment
 import uuid
 from typing import Optional
 from datetime import datetime, UTC
@@ -233,4 +235,172 @@ async def delete_video(
         raise
     except Exception as e:
         print(f"Error deleting video: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/{video_id}/view")
+async def increment_video_view(
+    video_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    """Increment video view count"""
+    try:
+        video = await VideoService.increment_view(db, video_id)
+        if not video:
+            raise HTTPException(status_code=404, detail="Video not found")
+        return {"message": "View counted", "total_views": video.total_views}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error incrementing view: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/{video_id}/like")
+async def toggle_video_like(
+    video_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Toggle like on a video"""
+    try:
+        result = await VideoService.toggle_like(db, video_id, user_id)
+        return result
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error toggling like: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/{video_id}/like/status")
+async def get_like_status(
+    video_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get current user's like status for a video"""
+    try:
+        status = await VideoService.get_like_status(db, video_id, user_id)
+        return {"liked": status}
+    except Exception as e:
+        print(f"Error getting like status: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/{video_id}/comments")
+async def get_video_comments(
+    video_id: uuid.UUID,
+    skip: int = 0,
+    limit: int = 20,
+    db: AsyncSession = Depends(get_db),
+):
+    """Get comments for a video"""
+    try:
+        result = await db.execute(
+            select(Comment)
+            .where(
+                Comment.video_id == video_id,
+                Comment.deleted_at.is_(None)
+            )
+            .order_by(Comment.created_at.desc())
+            .offset(skip)
+            .limit(limit)
+        )
+        comments = result.scalars().all()
+        return comments
+    except Exception as e:
+        print(f"Error getting comments: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/{video_id}/comments")
+async def create_comment(
+    video_id: uuid.UUID,
+    body: str = Form(...),
+    parent_id: uuid.UUID | None = Form(None),
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Create a comment on a video"""
+    try:
+        video = await VideoService.get_by_id(db, video_id)
+        if not video:
+            raise HTTPException(status_code=404, detail="Video not found")
+        
+        new_comment = Comment(
+            video_id=video_id,
+            user_id=user_id,
+            parent_id=parent_id,
+            body=body
+        )
+        db.add(new_comment)
+        
+        # Increment video comment count
+        video.total_comments += 1
+        
+        # Increment channel comment count
+        await ChannelService.increment_comments(db, video.channel_id)
+        
+        await db.commit()
+        await db.refresh(new_comment)
+        
+        return new_comment
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error creating comment: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/comments/{comment_id}/like")
+async def toggle_comment_like(
+    comment_id: uuid.UUID,
+    user_id: uuid.UUID = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """Toggle like on a comment"""
+    try:
+        comment = await db.execute(
+            select(Comment).where(
+                Comment.comment_id == comment_id,
+                Comment.deleted_at.is_(None)
+            )
+        )
+        comment = comment.scalar_one_or_none()
+        
+        if not comment:
+            raise HTTPException(status_code=404, detail="Comment not found")
+        
+        # Check if user already liked the comment
+        existing_reaction = await db.execute(
+            select(VideoReaction).where(
+                and_(
+                    VideoReaction.video_id == comment_id,  # Reuse video_reactions table for comments
+                    VideoReaction.user_id == user_id,
+                    VideoReaction.deleted_at.is_(None)
+                )
+            )
+        )
+        existing_reaction = existing_reaction.scalar_one_or_none()
+        
+        if existing_reaction:
+            # Unlike: soft delete the reaction
+            existing_reaction.deleted_at = datetime.now()
+            comment.total_likes -= 1
+            await db.commit()
+            await db.refresh(comment)
+            
+            return {"message": "Comment unliked", "liked": False, "total_likes": comment.total_likes}
+        else:
+            # Like: create new reaction
+            new_reaction = VideoReaction(
+                video_id=comment_id,  # Reuse video_reactions table for comments
+                user_id=user_id,
+                reaction=True
+            )
+            db.add(new_reaction)
+            comment.total_likes += 1
+            await db.commit()
+            await db.refresh(comment)
+            
+            return {"message": "Comment liked", "liked": True, "total_likes": comment.total_likes}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error toggling comment like: {e}")
         raise HTTPException(status_code=500, detail=str(e))

@@ -71,8 +71,11 @@
 
         <!-- Action Buttons -->
         <div class="flex gap-3">
-          <button class="bg-primary text-on-primary font-bold px-6 py-3 rounded-full hover:opacity-90 transition-colors">
-            Subscribe
+          <button 
+            class="bg-primary text-on-primary font-bold px-6 py-3 rounded-full hover:opacity-90 transition-colors"
+            @click="toggleSubscribe"
+          >
+            {{ isSubscribed ? 'Subscribed' : 'Subscribe' }}
           </button>
           <button class="bg-surface-container-high text-on-surface font-bold px-6 py-3 rounded-full hover:bg-surface-container-highest transition-colors">
             <span class="material-symbols-outlined">share</span>
@@ -137,7 +140,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useChannelStore } from '../stores/ChannelStore'
-import { getChannelVideos } from '../service/api.js'
+import { getChannelVideos, toggleChannelSubscription, getChannelSubscriptionStatus } from '../service/api.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -147,6 +150,7 @@ const loading = ref(true)
 const error = ref(null)
 const channel = ref(null)
 const channelVideos = ref([])
+const isSubscribed = ref(false)
 
 const API_URL = import.meta.env.VITE_API_URL || '/api/v1' // API URL with /v1 prefix
 
@@ -236,8 +240,45 @@ async function fetchChannelVideos(channelId) {
   }
 }
 
+async function toggleSubscribe() {
+  if (!localStorage.getItem('token')) {
+    // Guest user - redirect to login
+    router.push('/login')
+    return
+  }
+  try {
+    if (!channel.value) return
+    const result = await toggleChannelSubscription(channel.value.channel_id)
+    isSubscribed.value = result.subscribed
+    channel.value.n_subs = result.n_subs
+  } catch (err) {
+    console.error('Error toggling subscription:', err)
+  }
+}
+
+async function fetchSubscriptionStatus() {
+  if (!localStorage.getItem('token')) {
+    // Guest user - not subscribed
+    isSubscribed.value = false
+    return
+  }
+  try {
+    if (!channel.value) return
+    const status = await getChannelSubscriptionStatus(channel.value.channel_id)
+    isSubscribed.value = status.subscribed
+  } catch (err) {
+    console.error('Error fetching subscription status:', err)
+  }
+}
+
 onMounted(() => {
   fetchChannel()
+  // Fetch subscription status after channel is loaded
+  setTimeout(() => {
+    if (channel.value) {
+      fetchSubscriptionStatus()
+    }
+  }, 500)
 })
 </script>
 

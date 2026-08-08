@@ -1,11 +1,14 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.channel.models.channel import Channel
+from src.channel.models.subscription import Subscription
 from src.channel.repositories.channel import ChannelRepository
 from src.channel.schemas.channel import ChannelCreate, ChannelUpdate
 from src.shared.minio import upload_to_minio
 from fastapi import File, HTTPException
+from sqlalchemy import select, and_
 import uuid
 from typing import Optional
+from datetime import datetime
 
 
 class ChannelService():
@@ -194,6 +197,18 @@ class ChannelService():
             await session.refresh(channel)
     
     @staticmethod
+    async def decrement_likes(
+        session: AsyncSession,
+        channel_id: uuid.UUID
+    ):
+        """Decrement the total likes for a channel"""
+        channel = await ChannelRepository.get_by_id(session, channel_id)
+        if channel:
+            channel.total_likes -= 1
+            await session.commit()
+            await session.refresh(channel)
+    
+    @staticmethod
     async def increment_comments(
         session: AsyncSession,
         channel_id: uuid.UUID
@@ -204,3 +219,68 @@ class ChannelService():
             channel.total_comments += 1
             await session.commit()
             await session.refresh(channel)
+    
+    @staticmethod
+    async def toggle_subscription(
+        session: AsyncSession,
+        channel_id: uuid.UUID,
+        user_id: uuid.UUID
+    ):
+        """Toggle subscription to a channel"""
+        channel = await ChannelRepository.get_by_id(session, channel_id)
+        if not channel:
+            raise HTTPException(status_code=404, detail="Channel not found")
+        
+        # Check if user already subscribed
+        existing_subscription = await session.execute(
+            select(Subscription).where(
+                and_(
+                    Subscription.channel_id == channel_id,
+                    Subscription.user_id == user_id,
+                    Subscription.deleted_at.is_(None)
+                )
+            )
+        )
+        existing_subscription = existing_subscription.scalar_one_or_none()
+        
+        if existing_subscription:
+            # Unsubscribe: soft delete the subscription
+            existing_subscription.deleted_at = datetime.now()
+            existing_subscription.is_active = False
+            channel.n_subs -= 1
+            await session.commit()
+            await session.refresh(channel)
+            
+            return {"message": "Unsubscribed", "subscribed": False, "n_subs": channel.n_subs}
+        else:
+            # Subscribe: create new subscription
+            new_subscription = Subscription(
+                channel_id=channel_id,
+                user_id=user_id,
+                is_active=True
+            )
+            session.add(new_subscription)
+            channel.n_subs += 1
+            await session.commit()
+            await session.refresh(channel)
+            
+            return {"message": "Subscribed", "subscribed": True, "n_subs": channel.n_subs}
+    
+    @staticmethod
+    async def get_subscription_status(
+        session: AsyncSession,
+        channel_id: uuid.UUID,
+        user_id: uuid.UUID
+    ) -> bool:
+        """Check if user is subscribed to a channel"""
+        result = await session.execute(
+            select(Subscription).where(
+                and_(
+                    Subscription.channel_id == channel_id,
+                    Subscription.user_id == user_id,
+                    Subscription.deleted_at.is_(None),
+                    Subscription.is_active.is_(True)
+                )
+            )
+        )
+        return result.scalar_one_or_none() is not None

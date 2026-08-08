@@ -27,7 +27,8 @@ api.interceptors.request.use(config => {
 api.interceptors.response.use(
   response => response,
   error => {
-    if (error.response?.status === 401) {
+    // Only redirect to login on 401 if the user was authenticated (had a token)
+    if (error.response?.status === 401 && localStorage.getItem('token')) {
       // Token expired or invalid, clear it and redirect to login
       localStorage.removeItem('token')
       // Only redirect if not already on login/register pages
@@ -121,6 +122,83 @@ export const getPublicVideos = async (skip = 0, limit = 20) => {
     params: { skip, limit }
   })
   return response.data
+}
+
+// Video interactions
+export const incrementVideoView = async (videoId) => {
+  const response = await api.post(`/videos/${videoId}/view`)
+  return response.data
+}
+
+export const toggleVideoLike = async (videoId) => {
+  const response = await api.post(`/videos/${videoId}/like`)
+  return response.data
+}
+
+export const getVideoLikeStatus = async (videoId) => {
+  const response = await api.get(`/videos/${videoId}/like/status`)
+  return response.data
+}
+
+// Comments
+export const getVideoComments = async (videoId, skip = 0, limit = 20) => {
+  const response = await api.get(`/videos/${videoId}/comments`, {
+    params: { skip, limit }
+  })
+  return response.data
+}
+
+export const createComment = async (videoId, body, parentId = null) => {
+  const formData = new FormData()
+  formData.append('body', body)
+  if (parentId) {
+    formData.append('parent_id', parentId)
+  }
+  
+  const response = await api.post(`/videos/${videoId}/comments`, formData)
+  return response.data
+}
+
+export const toggleCommentLike = async (commentId) => {
+  const response = await api.post(`/videos/comments/${commentId}/like`)
+  return response.data
+}
+
+// Channel interactions
+export const toggleChannelSubscription = async (channelId) => {
+  const apiBaseURL = import.meta.env.VITE_API_URL || '/api/v1'
+  const baseURL = apiBaseURL.startsWith('http') ? apiBaseURL : window.location.origin + apiBaseURL
+  
+  const response = await fetch(`${baseURL}/channel/${channelId}/subscribe`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${localStorage.getItem('token')}`,
+      'Content-Type': 'application/json'
+    }
+  })
+  
+  if (!response.ok) {
+    throw new Error('Failed to toggle subscription')
+  }
+  
+  return await response.json()
+}
+
+export const getChannelSubscriptionStatus = async (channelId) => {
+  const apiBaseURL = import.meta.env.VITE_API_URL || '/api/v1'
+  const baseURL = apiBaseURL.startsWith('http') ? apiBaseURL : window.location.origin + apiBaseURL
+  
+  const response = await fetch(`${baseURL}/channel/${channelId}/subscribe/status`, {
+    headers: {
+      'Authorization': `Bearer ${localStorage.getItem('token')}`
+    }
+  })
+  
+  if (!response.ok) {
+    throw new Error('Failed to get subscription status')
+  }
+  
+  return await response.json()
 }
 
 export default api

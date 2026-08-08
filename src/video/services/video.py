@@ -1,12 +1,15 @@
 from src.video.models.video import Video, VideoStatus
+from src.video.models.reaction import VideoReaction
 from src.shared.minio import upload_to_minio, generate_presigned_url, verify_object_exists
 from src.video.repositories.video import VideoRepository
 from src.video.schemas.video import VideoUpload, VideoUpdate
 from src.channel.services.channel import ChannelService
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, and_
 import uuid
-from fastapi import File
+from fastapi import File, HTTPException
 from typing import Optional
+from datetime import datetime
 
 
 
@@ -194,6 +197,94 @@ class VideoService():
             .limit(limit)
         )
         return result.scalars().all()
+    
+    @staticmethod
+    async def increment_view(
+        session: AsyncSession,
+        video_id: uuid.UUID
+    ) -> Video | None:
+        """Increment video view count"""
+        video = await VideoService.get_by_id(session, video_id)
+        if not video:
+            return None
+        
+        video.total_views += 1
+        await session.commit()
+        await session.refresh(video)
+        
+        # Also increment channel views
+        await ChannelService.increment_views(session, video.channel_id)
+        
+        return video
+    
+    @staticmethod
+    async def toggle_like(
+        session: AsyncSession,
+        video_id: uuid.UUID,
+        user_id: uuid.UUID
+    ):
+        """Toggle like on a video"""
+        video = await VideoService.get_by_id(session, video_id)
+        if not video:
+            raise HTTPException(status_code=404, detail="Video not found")
+        
+        # Check if user already liked the video
+        existing_reaction = await session.execute(
+            select(VideoReaction).where(
+                and_(
+                    VideoReaction.video_id == video_id,
+                    VideoReaction.user_id == user_id,
+                    VideoReaction.deleted_at.is_(None)
+                )
+            )
+        )
+        existing_reaction = existing_reaction.scalar_one_or_none()
+        
+        if existing_reaction:
+            # Unlike: soft delete the reaction
+            existing_reaction.deleted_at = datetime.now()
+            video.total_likes -= 1
+            await session.commit()
+            await session.refresh(video)
+            
+            # Also decrement channel likes
+            await ChannelService.decrement_likes(session, video.channel_id)
+            
+            return {"message": "Video unliked", "liked": False, "total_likes": video.total_likes}
+        else:
+            # Like: create new reaction
+            new_reaction = VideoReaction(
+                video_id=video_id,
+                user_id=user_id,
+                reaction=True
+            )
+            session.add(new_reaction)
+            video.total_likes += 1
+            await session.commit()
+            await session.refresh(video)
+            
+            # Also increment channel likes
+            await ChannelService.increment_likes(session, video.channel_id)
+            
+            return {"message": "Video liked", "liked": True, "total_likes": video.total_likes}
+    
+    @staticmethod
+    async def get_like_status(
+        session: AsyncSession,
+        video_id: uuid.UUID,
+        user_id: uuid.UUID
+    ) -> bool:
+        """Check if user has liked a video"""
+        result = await session.execute(
+            select(VideoReaction).where(
+                and_(
+                    VideoReaction.video_id == video_id,
+                    VideoReaction.user_id == user_id,
+                    VideoReaction.deleted_at.is_(None)
+                )
+            )
+        )
+        return result.scalar_one_or_none() is not None
     
     @staticmethod
     async def delete(
