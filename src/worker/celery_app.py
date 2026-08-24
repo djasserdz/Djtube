@@ -17,7 +17,7 @@ import subprocess
 
 celery = Celery(
     "worker",
-    broker="redis://redis:6379/0",
+    broker="amqp://djasser:djasser@rabbitmq:5672//",
     backend="redis://redis:6379/0",
 )
 
