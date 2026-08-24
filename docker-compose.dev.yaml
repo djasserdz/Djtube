@@ -78,6 +78,7 @@ services:
       minio:
         condition : service_healthy
     command: celery -A src.worker.celery_app worker --loglevel=info 
+    
 
   frontend:
     build:
@@ -86,6 +87,7 @@ services:
     container_name: frontend_dev
     environment:
       VITE_API_URL: http://localhost:8000/api/v1
+      VITE_MINIO_ENDPOINT: http://localhost:9000
     ports:
       - "5173:5173"
     volumes:

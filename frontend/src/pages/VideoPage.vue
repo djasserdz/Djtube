@@ -167,9 +167,13 @@ export default {
   computed: {
     videoUrl() {
       if (!this.video || !this.video.storage_path) return ''
-      // Construct HLS URL using public MinIO endpoint
-      const minioEndpoint = import.meta.env.VITE_MINIO_ENDPOINT || 'http://105.110.225.215:9000'
-      return `${minioEndpoint}/videos/${this.video.storage_path}/master.m3u8`
+      // Use backend streaming endpoint to avoid CORS issues
+      const apiBaseURL = import.meta.env.VITE_API_URL || '/api/v1'
+      const apiUrl = apiBaseURL.startsWith('http') ? apiBaseURL : window.location.origin + apiBaseURL
+      
+      // Construct streaming URL using backend endpoint
+      // storage_path format: user_id/date/video_uuid/processed
+      return `${apiUrl}/videos/stream/${this.video.storage_path}/master.m3u8`
     },
     formattedVideoCount() {
       return this.recommendedVideos.length

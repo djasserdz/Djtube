@@ -46,7 +46,6 @@ services:
       MINIO_ROOT_USER: djasserdz2005
       MINIO_ROOT_PASSWORD: djasserdz2005
       MINIO_BROWSER: "on"
-      MINIO_DOMAIN: 105.110.225.215
       MINIO_SERVER_REGION: us-east-1
     volumes:
       - minio_data:/data
@@ -92,7 +91,7 @@ services:
       EMAIL_FROM: ${EMAIL_FROM}
       EMAIL_FROM_NAME: ${EMAIL_FROM_NAME}
       MINIO_ENDPOINT: minio:9000
-      MINIO_EXTERNAL_ENDPOINT: 105.110.225.215:9000
+      MINIO_EXTERNAL_ENDPOINT: localhost
       MINIO_ACCESS_KEY: djasserdz2005
       MINIO_SECRET_KEY: djasserdz2005
     ports:
@@ -117,7 +116,10 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    container_name: frontend_prod
+      container_name: frontend_prod
+    environment:
+      VITE_API_URL: https://yourdomain.com/api/v1
+      VITE_MINIO_ENDPOINT: https://yourdomain.com
     ports:
       - "0.0.0.0:80:80"
     depends_on:
@@ -152,7 +154,7 @@ services:
       ALGORITHM: ${ALGORITHM}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES}
       MINIO_ENDPOINT: minio:9000
-      MINIO_EXTERNAL_ENDPOINT: 105.110.225.215:9000
+      MINIO_EXTERNAL_ENDPOINT: localhost:9000
       MINIO_ACCESS_KEY: djasserdz2005
       MINIO_SECRET_KEY: djasserdz2005
     depends_on:

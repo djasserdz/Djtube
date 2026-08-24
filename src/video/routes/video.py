@@ -13,6 +13,10 @@ import os
 from src.video.models.video import Video, VideoStatus
 from src.video.repositories.video import VideoRepository
 from src.channel.services.channel import ChannelService
+from src.shared.minio import s3
+from fastapi.responses import StreamingResponse
+from src.worker.celery_app import celery
+
 
 router = APIRouter(prefix="/videos", tags=["videos"])
 
@@ -97,7 +101,6 @@ async def initiate_video_upload(
     user_id: uuid.UUID = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db),
 ):
-    """Initiate a new video upload and get presigned URL for direct upload to MinIO"""
     video_data = VideoUploadInitiate(
         title=title,
         description=description,
@@ -125,18 +128,14 @@ async def direct_upload_video(
     user_id: uuid.UUID = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db),
 ):
-    """Direct upload through backend to avoid CORS issues"""
     try:
-        # Get file extension
         file_extension = os.path.splitext(file.filename)[1]
         
-        # Generate storage path with new format
-        # New format: videos/user_id/date/video_id/original/video.extension
+    
         current_date = datetime.now(UTC).strftime("%Y-%m-%d")
         file_uuid = str(uuid.uuid4())
         storage_path = f"{user_id}/{current_date}/{file_uuid}/original/video{file_extension}"
         
-        # Upload to MinIO through backend
         try:
             from src.shared.minio import s3
             s3.put_object(
@@ -149,7 +148,6 @@ async def direct_upload_video(
             print(f"MinIO upload error: {e}")
             raise HTTPException(status_code=500, detail="Failed to upload to MinIO")
         
-        # Create video record
         video_instance = Video(
             title=title,
             description=description,
@@ -162,16 +160,12 @@ async def direct_upload_video(
         await db.commit()
         await db.refresh(video_instance)
         
-        # Update status to UPLOADED and trigger celery task
         video_instance.status = VideoStatus.UPLOADED.value
         await db.commit()
         await db.refresh(video_instance)
         
-        # Trigger celery task for video processing
-        from src.worker.celery_app import celery
         celery.send_task('src.worker.celery_app.get_video_info', args=[str(video_instance.video_id)])
         
-        # Increment channel video count
         await ChannelService.increment_video_count(db, video_instance.channel_id)
         
         return VideoResponse.model_validate(video_instance)
@@ -331,10 +325,8 @@ async def create_comment(
         )
         db.add(new_comment)
         
-        # Increment video comment count
         video.total_comments += 1
         
-        # Increment channel comment count
         await ChannelService.increment_comments(db, video.channel_id)
         
         await db.commit()
@@ -404,3 +396,46 @@ async def toggle_comment_like(
     except Exception as e:
         print(f"Error toggling comment like: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/stream/{user_id}/{date}/{video_uuid}/{file_path:path}")
+async def stream_video(
+    user_id: str,
+    date: str,
+    video_uuid: str,
+    file_path: str,
+):
+    """Stream video files from MinIO (HLS manifests and segments)"""
+    try:
+        # Construct the full object key
+        object_key = f"{user_id}/{date}/{video_uuid}/{file_path}"
+        
+        # Get the object from MinIO
+        response = s3.get_object(
+            Bucket="videos",
+            Key=object_key
+        )
+        
+        # Determine content type based on file extension
+        if file_path.endswith('.m3u8'):
+            content_type = "application/vnd.apple.mpegurl"
+        elif file_path.endswith('.ts'):
+            content_type = "video/mp2t"
+        elif file_path.endswith('.mp4'):
+            content_type = "video/mp4"
+        else:
+            content_type = response.get("ContentType", "application/octet-stream")
+        
+        # Stream the response
+        return StreamingResponse(
+            response["Body"],
+            media_type=content_type,
+            headers={
+                "Cache-Control": "public, max-age=3600",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Methods": "GET, OPTIONS",
+                "Access-Control-Allow-Headers": "*"
+            }
+        )
+    except Exception as e:
+        print(f"Error streaming video: {e}")
+        raise HTTPException(status_code=404, detail="Video file not found")

@@ -48,8 +48,6 @@ def get_video_info(self, video_id: str):
 
                 temp_dir = tempfile.mkdtemp(prefix="video_processing_")
 
-                # Parse storage path to extract components
-                # New format: user_id/date/video_id/original/video.extension
                 storage_parts = video.storage_path.split('/')
                 user_id = storage_parts[0]
                 date = storage_parts[1]
@@ -66,7 +64,6 @@ def get_video_info(self, video_id: str):
 
                 print("video downloaded !")
 
-                # Get video resolution
                 video.status = VideoStatus.PROCESSING.value
                 video.processing_progress = 10
                 await db.commit()
@@ -113,7 +110,6 @@ def get_video_info(self, video_id: str):
                         (256, 144, "144p")
                     ]
 
-                # Create HLS directory structure
                 hls_dir = Path(temp_dir) / "hls"
                 hls_dir.mkdir(exist_ok=True)
 
@@ -141,8 +137,7 @@ def get_video_info(self, video_id: str):
                     
                     print(f"{quality_name} completed")
                     
-                    # Update progress
-                    progress = 20 + int((index + 1) / total_quality_levels * 60)  # 20-80% range
+                    progress = 20 + int((index + 1) / total_quality_levels * 60) 
                     video.processing_progress = progress
                     await db.commit()
                     await db.refresh(video)
@@ -173,7 +168,6 @@ def get_video_info(self, video_id: str):
 
                 print("HLS processing completed")
 
-                # Update progress for upload phase
                 video.processing_progress = 85
                 await db.commit()
                 await db.refresh(video)

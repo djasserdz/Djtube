@@ -165,7 +165,6 @@ export default {
     this.progressBar = this.$refs.progressBar
     this.initPlayer()
     
-    // Auto-hide controls after inactivity
     this.setupAutoHideControls()
   },
   beforeUnmount() {
@@ -183,6 +182,9 @@ export default {
       const videoUrl = this.videoUrl
       
       if (Hls.isSupported()) {
+        // Extract base URL for relative segment loading
+        const baseUrl = videoUrl.substring(0, videoUrl.lastIndexOf('/'))
+        
         this.hls = new Hls({
           enableWorker: true,
           lowLatencyMode: true,
@@ -196,7 +198,16 @@ export default {
           manifestLoadingRetryDelay: 1000,
           levelLoadingTimeOut: 15000,
           levelLoadingMaxRetry: 3,
-          levelLoadingRetryDelay: 1000
+          levelLoadingRetryDelay: 1000,
+          // Set base URL for loading segments
+          xhrSetup: (xhr, url) => {
+            // If the URL is relative, prepend the base URL
+            if (url.startsWith('http') === false) {
+              xhr.open('GET', `${baseUrl}/${url}`)
+            } else {
+              xhr.open('GET', url)
+            }
+          }
         })
         
         this.hls.loadSource(videoUrl)
@@ -206,7 +217,6 @@ export default {
           console.log('HLS manifest parsed:', data)
           if (data.levels && data.levels.length > 0) {
             this.updateQualityLevels(data.levels)
-            // Set current quality to "Auto" by default
             this.currentQuality = 'Auto'
           }
         })
@@ -237,6 +247,11 @@ export default {
             // Non-fatal errors like bufferSeekOverHole
             console.log('Non-fatal HLS error:', data.type, data.details)
           }
+        })
+        
+        // Handle segment loading to construct proper URLs
+        this.hls.on(Hls.Events.FRAG_LOADING, (event, data) => {
+          console.log('Loading fragment:', data.frag.url)
         })
       } else if (this.videoElement.canPlayType('application/vnd.apple.mpegurl')) {
         // Native HLS support (Safari)

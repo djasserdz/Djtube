@@ -232,6 +232,9 @@ docker-compose.override.yml
 
 # Environment variables (keep .env.example)
 .env
+.env.production
+frontend/.env
+frontend/.env.production
 
 # PostgreSQL data
 postgres_data/
