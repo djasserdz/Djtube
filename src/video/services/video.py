@@ -10,6 +10,8 @@ import uuid
 from fastapi import File, HTTPException
 from typing import Optional
 from datetime import datetime
+import json
+from src.shared.broker import channel
 
 
 
@@ -91,19 +93,24 @@ class VideoService():
         if not video:
             return None
         
-        # Skip MinIO verification for now - just update status
-        # file_exists = verify_object_exists("videos", video.storage_path)
-        # if not file_exists:
-        #     raise Exception("Video file not found in MinIO")
-        
-        # Update status to UPLOADED first
         video.status = VideoStatus.UPLOADED.value
         await session.commit()
         await session.refresh(video)
         
         # Trigger celery task for video processing
-        from src.worker.celery_app import celery
-        celery.send_task('src.worker.celery_app.get_video_info', args=[str(video_id)])
+
+        task_id = str(uuid.uuid4())
+
+        message = {
+                "task_id": task_id,
+                "video_id": str(video_id)
+            }
+
+        channel.basic_publish(
+                exchange="",
+                routing_key="video_processing",
+                body=json.dumps(message).encode()
+            )
         
         # Increment channel video count
         await ChannelService.increment_video_count(session, video.channel_id)

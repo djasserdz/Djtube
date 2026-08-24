@@ -13,9 +13,10 @@ from src.channel.models.subscription import Subscription  # Import models to reg
 from src.video.models.video import Video  # Import models to register them with Base
 from src.video.models.comments import Comment  # Import models to register them with Base
 from src.video.models.reaction import VideoReaction  # Import models to register them with Base
-from src.worker.celery_app import  get_video_info
+from src.shared.broker import get_channel
 import uuid
 import os
+import json
 
 app = FastAPI(
     title="FastAPI + Vue.js Boilerplate",
@@ -76,10 +77,26 @@ async def health_check():
 
 
 @app.get("/video_process/{video_id}")
-async def process(video_id : uuid.UUID):
-    task = get_video_info.delay(str(video_id))
+async def process(video_id: uuid.UUID):
+
+    task_id = str(uuid.uuid4())
+
+    message = {
+        "task_id": task_id,
+        "video_id": str(video_id)
+    }
+
+    rabbitmq_channel = get_channel()
+    if rabbitmq_channel:
+        rabbitmq_channel.basic_publish(
+            exchange="",
+            routing_key="video_processing",
+            body=json.dumps(message).encode()
+        )
+    else:
+        print("Failed to publish message to RabbitMQ")
 
     return {
-        "task_id" : task.id,
-        "status" : "queued"
+        "task_id": task_id,
+        "status": "queued"
     }

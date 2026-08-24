@@ -425,7 +425,6 @@ export default {
         return
       }
 
-      // Validate file size matches
       const expectedSize = parseInt(localStorage.getItem('pendingFileSize') || '0')
       if (file.size !== expectedSize) {
         alert('Please select the same file. File size does not match.')

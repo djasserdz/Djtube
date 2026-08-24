@@ -15,7 +15,8 @@ from src.video.repositories.video import VideoRepository
 from src.channel.services.channel import ChannelService
 from src.shared.minio import s3
 from fastapi.responses import StreamingResponse
-from src.worker.celery_app import celery
+from src.shared.broker import get_channel
+import json
 
 
 router = APIRouter(prefix="/videos", tags=["videos"])
@@ -164,7 +165,23 @@ async def direct_upload_video(
         await db.commit()
         await db.refresh(video_instance)
         
-        celery.send_task('src.worker.celery_app.get_video_info', args=[str(video_instance.video_id)])
+        # Send message to RabbitMQ for video processing
+        task_id = str(uuid.uuid4())
+        message = {
+            "task_id": task_id,
+            "video_id": str(video_instance.video_id)
+        }
+        
+        rabbitmq_channel = get_channel()
+        if rabbitmq_channel:
+            rabbitmq_channel.basic_publish(
+                exchange="",
+                routing_key="video_processing",
+                body=json.dumps(message).encode()
+            )
+            print(f"Sent video processing task to RabbitMQ: {task_id}")
+        else:
+            print("Failed to send video processing task to RabbitMQ")
         
         await ChannelService.increment_video_count(db, video_instance.channel_id)
         

@@ -28,5 +28,3 @@ ENV PATH=/root/.local/bin:$PATH
 COPY src/ ./src/
 
 EXPOSE 8000
-
-CMD ["celery", "-A", "src.worker.celery_app", "worker", "--loglevel=info"]

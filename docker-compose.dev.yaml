@@ -57,6 +57,8 @@ services:
         condition: service_started
       minio:
         condition : service_healthy
+      rabbitmq:
+        condition : service_healthy
     command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
 
   worker:
@@ -64,6 +66,8 @@ services:
       context: .
       dockerfile: Dockerfile.worker
     container_name: worker_dev
+    environment:
+      - PYTHONUNBUFFERED=1
     env_file:
       - .env
     volumes:
@@ -79,7 +83,7 @@ services:
         condition : service_healthy
       rabbitmq:
         condition : service_healthy
-    command: celery -A src.worker.celery_app worker --loglevel=info --without-mingle --without-gossip --without-heartbeat
+    command: python -m src.worker.worker
   
 
   rabbitmq:
